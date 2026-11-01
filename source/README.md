@@ -7,8 +7,8 @@ Both hook paths have regression coverage on threads with a 64 KiB stack reserve.
 
 Runtime-only x86 package for Battlefield 3 build 1147186. Copy four files beside
 bf3.exe: BF3GamepadFix.asi, BF3Controller.ini, winmm.dll and winmm.ini.
-The ASI now includes the same 14 guarded UI Scaling Fix patches used by the
-former EXE package. The original Engine.BuildInfo DLL keeps its original name;
+The ASI includes 14 guarded UI Scaling Fix patches.
+The original Engine.BuildInfo DLL keeps its original name;
 no external UI Scaling DLL, proxy replacement or installer is needed.
 
 ```ini

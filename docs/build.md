@@ -1,7 +1,7 @@
 # Build and verification
 
-The 0.24.0 source builds the ASI runtime and its offline tests. There is no EXE
-installer target. Use Windows, MSVC, CMake 3.24 or newer and **Win32/x86**.
+The 0.24.0 source builds the ASI runtime and its offline tests.
+Use Windows, MSVC, CMake 3.24 or newer and **Win32/x86**.
 
 The implementation, 38 embedded XOR patches, tests, default INI and loader INI
 are under `source/`. The original game archives and BuildInfo DLL are not shipped.

@@ -1,4 +1,4 @@
-- Replaced the EXE installer with ASI Loader installation by copying four files.
+- Added ASI Loader installation by copying four files.
 - Added built-in UI Scaling Fix with `UIScalingFix=1` by default; set `0` to disable it.
 - Moved resource patches into memory, keeping original CAS archives and the BuildInfo DLL unchanged without a large disk cache.
 - Fixed a startup stack overflow on worker threads with small stacks.

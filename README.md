@@ -9,7 +9,7 @@
 
 Gamepad controls and Xbox 360 / PlayStation button prompts for the **Battlefield 3 single-player campaign on PC**. Keeps the PC menus and graphics settings, with UI scaling included.
 
-**Version 0.24.0 uses ASI Loader.** Full campaign verification is ongoing.
+**Version 0.24.0 uses ASI Loader.**
 
 ## In-game preview
 
@@ -58,12 +58,6 @@ Gamepad controls and Xbox 360 / PlayStation button prompts for the **Battlefield
 4. Launch the game normally.
 
 Requires Battlefield 3 resource build **1147186** on Windows. The package includes the x86 ASI Loader and UI Scaling Fix. No installer or file renaming is needed. Original CAS archives and the BuildInfo DLL stay unchanged; resource patches are applied in memory without a large disk cache.
-
-**Upgrading from the EXE version:** restore the previous installation using its installer before copying the ASI files. Close the game, keep the old backup folder, and run the previous EXE with your game path:
-
-```powershell
-.\BF3GamepadFix.exe remove "C:\Games\Battlefield 3"
-```
 
 To uninstall the ASI version, close the game and remove the four copied files. You can also remove `BF3GamepadFix.log`. No archive restoration is needed after the ASI version.
 
