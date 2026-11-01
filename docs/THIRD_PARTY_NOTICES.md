@@ -3,6 +3,10 @@
 The runtime uses MinHook, copyright Tsuda Kageyu, with portions by Vyacheslav
 Patkov. Its source is supplied externally. See [MinHook license](licenses/MinHook.txt).
 
+The release includes the official Win32 Ultimate ASI Loader 9.7.4 by ThirteenAG,
+distributed unchanged as `winmm.dll` under the MIT license. See the
+[Ultimate ASI Loader license](licenses/Ultimate-ASI-Loader.txt).
+
 The 14 UI scaling patches are adapted from `IlIHydraIlI/BF3-UI-Scaling-Fix`
 v1.04, copyright 2024 琴梨梨OvO, under the MIT license. Their retained notice is
 in [UI scaling license](licenses/UI-Scaling.txt).

@@ -1,140 +1,44 @@
 # Build and verification
 
-For the optional PS3 hook parity test, set `BF3_PROMPT_FIXTURE_DIR` to a private
-directory containing `36-xbox.gfx` (726805 bytes) and `37-xbox.gfx` (662290 bytes),
-decoded from the installed 0.22.2 resource fixture. Without this option the
-synthetic ABI/fallback hook test still runs. Fixture movies must stay outside the
-publishable source tree.
+The 0.24.0 source builds the ASI runtime and its offline tests. There is no EXE
+installer target. Use Windows, MSVC, CMake 3.24 or newer and **Win32/x86**.
 
-Use MSVC and CMake on Windows. The DLL requires **Win32/x86**. Tools may use x86 or
-x64, provided the supplied zlib library has the same architecture.
+The implementation, 38 embedded XOR patches, tests, default INI and loader INI
+are under `source/`. The original game archives and BuildInfo DLL are not shipped.
 
-Run the commands below from the repository root. C++ implementation, headers,
-tools, tests and the default `BF3Controller.ini` are under `source/`. Documentation
-and third-party licenses are under `docs/`; screenshots remain under `assets/`.
+## Dependencies
 
-## External dependencies
+Set `BF3_MINHOOK_SOURCE_DIR` to an external MinHook source directory containing
+`include/MinHook.h`, `src/buffer.c`, `src/hook.c`, `src/trampoline.c` and
+`src/hde/hde32.c`. The runtime uses Windows CNG for hashing and does not need zlib.
 
-`BF3_MINHOOK_SOURCE_DIR` points to an external MinHook directory containing:
-
-```text
-include/MinHook.h
-src/buffer.c
-src/hook.c
-src/trampoline.c
-src/hde/hde32.c
-```
-
-CMake compiles those files as a separate C dependency. Project implementation files
-are C++. [MinHook's license](licenses/MinHook.txt) retains the required notices.
-
-The tools use zlib **1.3.1**. CMake accepts `ZLIB_INCLUDE_DIR` and `ZLIB_LIBRARY`,
-or an existing installation discoverable by `find_package(ZLIB)`. A shared zlib DLL
-must be available beside the tool or through its search path. A static zlib library
-avoids that deployment step. Windows CNG supplies hashing; no crypto package is needed.
-
-## Combined build with x86 dependencies
+## Build from the repository root
 
 ```powershell
-cmake -S . -B build-all -A Win32 `
-  -DBF3_MINHOOK_SOURCE_DIR=C:/deps/minhook `
-  -DBF3_PACKAGE_DIR=C:/PrivateFixtures/BF3GamepadFix `
-  -DZLIB_INCLUDE_DIR=C:/deps/zlib-1.3.1-x86/include `
-  -DZLIB_LIBRARY=C:/deps/zlib-1.3.1-x86/lib/zlib.lib
-cmake --build build-all --config Release
-ctest --test-dir build-all -C Release --output-on-failure
+cmake -S . -B build -A Win32 -DBF3_MINHOOK_SOURCE_DIR=C:/deps/minhook
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-## Separate runtime and generator builds
+The output is `build/source/Release/BF3GamepadFix.asi`. Use the official Win32/x86
+[Ultimate ASI Loader 9.7.4](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/tag/v9.7.4)
+under its supported `winmm.dll` filename, alongside the ASI and the two INIs.
+The release ZIP includes that unchanged loader binary and its license.
 
-Use separate builds when only a 64-bit zlib is available:
+The five tests check deferred startup/ABI, resource I/O, prompt hooks, config/UI
+behavior and safe loading in unsupported processes. Both API hook paths are
+exercised on threads with a 64 KiB reserved stack.
+
+## Optional local game verification
+
+With a clean supported installation, the private verifier can check all 38
+embedded resources via the native read-hook ABI and then hash all three original
+CAS archives. It does not write game files:
 
 ```powershell
-cmake -S . -B build-runtime -A Win32 `
-  -DBF3_BUILD_TOOLS=OFF -DBF3_BUILD_INSTALLER=OFF `
-  -DBF3_MINHOOK_SOURCE_DIR=C:/deps/minhook
-cmake --build build-runtime --config Release
-ctest --test-dir build-runtime -C Release --output-on-failure
-
-cmake -S . -B build-tools -A x64 `
-  -DBF3_BUILD_RUNTIME=OFF -DBF3_BUILD_INSTALLER=OFF `
-  -DZLIB_INCLUDE_DIR=C:/deps/zlib-1.3.1-x64/include `
-  -DZLIB_LIBRARY=C:/deps/zlib-1.3.1-x64/lib/zlib.lib
-cmake --build build-tools --config Release
-ctest --test-dir build-tools -C Release --output-on-failure
+build/source/Release/bf3-real-memory-verification.exe `
+  "C:/Games/Battlefield 3" "C:/path/to/BF3GamepadFix.asi"
 ```
 
-Replace the dependency paths with your local paths. Both configurations use the
-same release specification and tests.
-
-## Optional private fixtures
-
-No game data is shipped as test source. Two CMake parameters enable stronger tests:
-
-- `BF3_REFERENCE_STAGE`: a local 0.22.2 fixture directory containing the 38 originals
-  and 38 patched payloads named in `release_0222.cpp`.
-- `BF3_ORIGINAL_DLL`: the original supported `Engine.BuildInfo_Win32_Retail_dll.dll`.
-
-For example, add these arguments during configuration:
-
-```powershell
--DBF3_REFERENCE_STAGE=C:/PrivateFixtures/pc-menu-xbox-prompts-stage
--DBF3_ORIGINAL_DLL=C:/PrivateFixtures/original-buildinfo.dll
-```
-
-The resource parity test compares every generated byte with the existing release.
-The proxy test runs from a dedicated `proxy-fixture` directory under the CMake
-build directory. It copies its test executable, the newly built proxy, and the
-original DLL there; synthetic CAS files are created only in that fixture.
-
-## Regenerate the whitelist
-
-```powershell
-build-tools/Release/bf3-resource-builder.exe `
-  --emit-hash-rules source/src/runtime/hash_rules_data.inc
-```
-
-The checked-in table keeps a runtime-only build independent of private game files
-and the resource tool. `patch-unit` checks that the table matches C++ regeneration.
-
-## Build the standalone installer
-
-The installer uses Windows CNG and the pinned release specification. It does not
-need MinHook or zlib and uses only C++ sources:
-
-```powershell
-cmake -S . -B build-installer -A x64 `
-  -DBF3_BUILD_RUNTIME=OFF -DBF3_BUILD_TOOLS=OFF `
-  -DBF3_PACKAGE_DIR=C:/PrivateFixtures/BF3GamepadFix
-cmake --build build-installer --config Release
-ctest --test-dir build-installer -C Release --output-on-failure
-```
-
-`BF3_RELEASE_DLL_SHA256` pins the distribution DLL to the already tested 0.22.3
-binary. If distributing a newly rebuilt runtime, set that CMake cache value to
-its SHA256 before rebuilding the installer. Prepare `BF3_PACKAGE_DIR` with the
-matching DLL under `runtime/`, the default config in its root, and the 38 XOR
-patch files under `patches/`. CMake embeds this package into the GUI executable;
-players need only the resulting EXE. See [GUI installer](gui-installer.md).
-
-Use `source/BF3Controller.ini` as the package's default config. Copy
-`docs/THIRD_PARTY_NOTICES.md` and the `docs/licenses/` directory to the package
-root, keeping the notices' relative `licenses/` links valid. The package and license
-notices are embedded with the payload. The installed config stays next to `bf3.exe`.
-
-Each XOR patch has the stored resource's exact size and uses the filename
-`patched_file + ".xor"` from `release_0222.cpp`. Compute it from the supported
-original and rebuilt payload using `xor[i] = original[i] ^ patched[i]`. The
-installer validates both identities before accepting the patch. Neither input
-game payload needs to be shipped with the release.
-
-The transaction test verifies installation, exact restore, rollback after an
-injected write failure, rejection of modified archives, range bounds, overlapping
-ranges and path containment using temporary synthetic files.
-
-## Build products and installation
-
-CMake does not install into the game directory. Keep generated payloads and local
-test fixtures outside the source project, or in ignored build/artifact directories.
-Private development tools remain a separate workflow. The public C++ installer
-uses the original DLL path contract and does not alter runtime behavior.
+This helper is for local verification and is not part of the downloadable runtime
+package. Offline checks do not replace startup and campaign tests in BF3.

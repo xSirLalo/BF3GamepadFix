@@ -32,6 +32,20 @@ using Image = std::unique_ptr<BYTE, VirtualFreeDeleter>;
 
 int main() {
     try {
+        for (const auto* value : {L"1", L" 1\t"}) {
+            const auto ui = runtime::parse_ui_scaling_fix(value);
+            expect(ui.valid && ui.enabled, "UI scaling enabled parsing");
+        }
+        for (const auto* value : {L"0", L"\t0 "}) {
+            const auto ui = runtime::parse_ui_scaling_fix(value);
+            expect(ui.valid && !ui.enabled, "UI scaling disabled parsing");
+        }
+        for (const auto* value : {L"", L"2", L"-1", L"true", L"1garbage"}) {
+            const auto ui = runtime::parse_ui_scaling_fix(value);
+            expect(!ui.valid && ui.enabled, "Invalid UI setting must default to 1");
+        }
+        expect(runtime::read_ui_scaling_config(nullptr).enabled,
+               "Absent UI config path must default to 1");
         for (const auto* value : {L"Xbox360", L"xbox360", L"  XBOX360\t"}) {
             const auto config = runtime::parse_prompt_style(value);
             expect(config.valid && config.style == runtime::PromptStyle::Xbox360,
@@ -52,6 +66,20 @@ int main() {
                "Config fixture creation failed");
         expect(runtime::read_prompt_config(temporary_file).style == runtime::PromptStyle::Xbox360,
                "Missing setting defaults to Xbox");
+        expect(runtime::read_ui_scaling_config(temporary_file).enabled,
+               "Old config missing UIScalingFix must default to 1");
+        expect(WritePrivateProfileStringW(L"Controller", L"UIScalingFix", L"0", temporary_file),
+               "UI config fixture write failed");
+        expect(!runtime::read_ui_scaling_config(temporary_file).enabled,
+               "UIScalingFix=0 not read from INI");
+        expect(WritePrivateProfileStringW(L"Controller", L"UIScalingFix", L"1", temporary_file),
+               "UI config fixture write failed");
+        expect(runtime::read_ui_scaling_config(temporary_file).enabled &&
+               runtime::read_ui_scaling_config(temporary_file).valid, "UIScalingFix=1 not read");
+        expect(WritePrivateProfileStringW(L"Controller", L"UIScalingFix", L"TYPO", temporary_file),
+               "UI config fixture write failed");
+        expect(runtime::read_ui_scaling_config(temporary_file).enabled &&
+               !runtime::read_ui_scaling_config(temporary_file).valid, "Invalid UI setting fallback");
         expect(WritePrivateProfileStringW(L"Controller", L"PromptStyle", L"PS3", temporary_file),
                "Config fixture write failed");
         expect(runtime::read_prompt_config(temporary_file).style == runtime::PromptStyle::PS3,
@@ -64,6 +92,8 @@ int main() {
         expect(DeleteFileW(temporary_file), "Config fixture cleanup failed");
         expect(runtime::read_prompt_config(temporary_file).style == runtime::PromptStyle::Xbox360,
                "Absent INI defaults to Xbox");
+        expect(runtime::read_ui_scaling_config(temporary_file).enabled,
+               "Absent INI must enable UI scaling");
         *reinterpret_cast<WORD*>(pad_type.data() + 20) = 100;
         *reinterpret_cast<WORD*>(keyboard_type.data() + 20) = 99;
         void* pad_vtable[] = {reinterpret_cast<void*>(&pad_get_type)};
@@ -146,7 +176,15 @@ int main() {
                "Scaling preflight mutated image");
         image.get()[runtime::ui_scaling_patches[5].rva] ^= 1;
         expect(runtime::applyUiScalingPatches(image.get(), 100) >= 0, "Scaling size guard");
-        expect(runtime::applyUiScalingPatches(image.get(), runtime::address::image_size) == -1,
+        expect(runtime::configure_ui_scaling(nullptr,0,false) == runtime::UiScalingState::Disabled,
+               "Disabled UI mode touched memory");
+        expect(runtime::configure_ui_scaling(image.get(),runtime::address::image_size,false) ==
+               runtime::UiScalingState::Disabled &&
+               !std::memcmp(image.get()+runtime::ui_scaling_patches[0].rva,
+                            runtime::ui_scaling_patches[0].expected,runtime::ui_scaling_patches[0].size),
+               "UIScalingFix=0 changed original patch bytes");
+        expect(runtime::configure_ui_scaling(image.get(), runtime::address::image_size,true) ==
+               runtime::UiScalingState::Applied,
                "Scaling failed");
         for (unsigned i = 0; i < runtime::ui_scaling_patch_count; ++i) {
             const auto& patch = runtime::ui_scaling_patches[i];
@@ -159,6 +197,27 @@ int main() {
         }
         expect(runtime::is_win32_ui(image.get(), runtime::address::image_size),
                "Scaling changed shared platform");
+        expect(runtime::configure_ui_scaling(image.get(),runtime::address::image_size,true) ==
+               runtime::UiScalingState::AlreadyApplied, "Existing UI fix was applied twice");
+        const auto& first_ui=runtime::ui_scaling_patches[0];
+        std::memcpy(image.get()+first_ui.rva,first_ui.expected,first_ui.size);
+        expect(runtime::configure_ui_scaling(image.get(),runtime::address::image_size,true) ==
+               runtime::UiScalingState::Rejected &&
+               !std::memcmp(image.get()+first_ui.rva,first_ui.expected,first_ui.size),
+               "Mixed original/patched UI was overwritten");
+        std::memcpy(image.get()+first_ui.rva,first_ui.replacement,first_ui.size);
+        constexpr BYTE sha_prefix[] = {0x53,0x56,0x57,0x8b,0x7c,0x24,0x14,0x8b,0x5f,
+            0x5c,0x8d,0x77,0x1c,0xc6,0x04,0x33,0x80};
+        constexpr BYTE text_prefix[] = {0x8b,0x4c,0x24,0x08,0x83,0xec,0x14,0x33,0xc0,0x56,0x3b,0xc8};
+        constexpr BYTE string_prefix[] = {0xe9,0xf8,0x74,0x00,0x00};
+        std::memcpy(image.get()+runtime::address::sha_final,sha_prefix,sizeof(sha_prefix));
+        std::memcpy(image.get()+runtime::address::binding_text,text_prefix,sizeof(text_prefix));
+        std::memcpy(image.get()+runtime::address::string_ctor,string_prefix,sizeof(string_prefix));
+        std::memcpy(image.get()+runtime::address::xenon_string,"xenon",6);
+        image.get()[runtime::address::memory_file_ctor+0x4e]^=1;
+        expect(runtime::has_expected_hook_targets(image.get(),runtime::address::image_size) &&
+               runtime::has_expected_prompt_target(image.get(),runtime::address::image_size),
+               "External UI scaling prevents ASI hook guards");
         expect(runtime::hash_rule_count() == 38, "Expected exact 38-entry hash whitelist");
         for (std::size_t i = 0; i < runtime::hash_rule_count(); ++i) {
             const auto& rule = runtime::hash_rules()[i];

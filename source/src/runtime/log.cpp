@@ -19,10 +19,15 @@ bool initialize_paths(HINSTANCE module) noexcept {
     if (!separator)
         return false;
     separator[1] = 0;
+    #ifdef BF3_ASI
+    return swprintf_s(log_path, L"%sBF3GamepadFix.log", directory) >= 0 &&
+           swprintf_s(settings_path, L"%sBF3Controller.ini", directory) >= 0;
+    #else
     return swprintf_s(original_path, L"%sControllerMod\\loader\\original-buildinfo.dll",
                       directory) >= 0 &&
            swprintf_s(log_path, L"%sControllerMod\\loader-diagnostic.log", directory) >= 0 &&
            swprintf_s(settings_path, L"%sBF3Controller.ini", directory) >= 0;
+    #endif
 }
 
 const wchar_t* original_dll_path() noexcept {

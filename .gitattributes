@@ -4,3 +4,4 @@
 *.inc text eol=lf
 *.def text eol=lf
 *.md text eol=lf
+*.xor binary

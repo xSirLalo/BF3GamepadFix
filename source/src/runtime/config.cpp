@@ -39,4 +39,21 @@ PromptConfig read_prompt_config(const wchar_t* path) noexcept {
         return {PromptStyle::Xbox360, false};
     return parse_prompt_style({value, count});
 }
+UiScalingConfig parse_ui_scaling_fix(std::wstring_view value) noexcept {
+    while (!value.empty() && (value.front() == L' ' || value.front() == L'\t'))
+        value.remove_prefix(1);
+    while (!value.empty() && (value.back() == L' ' || value.back() == L'\t'))
+        value.remove_suffix(1);
+    if (value == L"0") return {false, true};
+    if (value == L"1") return {true, true};
+    return {true, false};
+}
+UiScalingConfig read_ui_scaling_config(const wchar_t* path) noexcept {
+    if (!path || !*path) return {};
+    wchar_t value[16]{};
+    const auto count = GetPrivateProfileStringW(L"Controller", L"UIScalingFix", L"1", value,
+                                               static_cast<DWORD>(std::size(value)), path);
+    if (count >= std::size(value) - 1) return {true, false};
+    return parse_ui_scaling_fix({value, count});
+}
 } // namespace bf3::runtime

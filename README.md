@@ -9,38 +9,38 @@
 
 Gamepad controls and Xbox 360 / PlayStation button prompts for the **Battlefield 3 single-player campaign on PC**. Keeps the PC menus and graphics settings, with UI scaling included.
 
-**Version 0.22.4 is a pre-release.** Both prompt styles have been confirmed in gameplay; full campaign verification is ongoing.
+**Version 0.24.0 uses ASI Loader.** Full campaign verification is ongoing.
 
 ## In-game preview
 
 <table width="100%">
   <tr>
     <td width="50%" align="center">
-      <a href="https://raw.githubusercontent.com/tronuo0/BF3GamepadFix/main/assets/screenshots/xbox360-infantry.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/xbox360-infantry-preview.webp" alt="Battlefield 3 weapon controls tutorial with Xbox 360 controls" width="100%"></a>
+      <a href="https://raw.githubusercontent.com/TheTronuo/BF3GamepadFix/main/assets/screenshots/xbox360-infantry.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/xbox360-infantry-preview.webp" alt="Battlefield 3 weapon controls tutorial with Xbox 360 controls" width="100%"></a>
       <br><em>Xbox 360</em>
     </td>
     <td width="50%" align="center">
-      <a href="https://raw.githubusercontent.com/tronuo0/BF3GamepadFix/main/assets/screenshots/playstation3-infantry.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/playstation3-infantry-preview.webp" alt="Battlefield 3 weapon controls tutorial with PlayStation 3 controls" width="100%"></a>
+      <a href="https://raw.githubusercontent.com/TheTronuo/BF3GamepadFix/main/assets/screenshots/playstation3-infantry.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/playstation3-infantry-preview.webp" alt="Battlefield 3 weapon controls tutorial with PlayStation 3 controls" width="100%"></a>
       <br><em>PlayStation 3</em>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="https://raw.githubusercontent.com/tronuo0/BF3GamepadFix/main/assets/screenshots/xbox360-qte.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/xbox360-qte-preview.webp" alt="Battlefield 3 knife QTE with Xbox 360 controls" width="100%"></a>
+      <a href="https://raw.githubusercontent.com/TheTronuo/BF3GamepadFix/main/assets/screenshots/xbox360-qte.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/xbox360-qte-preview.webp" alt="Battlefield 3 knife QTE with Xbox 360 controls" width="100%"></a>
       <br><em>Xbox 360</em>
     </td>
     <td width="50%" align="center">
-      <a href="https://raw.githubusercontent.com/tronuo0/BF3GamepadFix/main/assets/screenshots/playstation3-qte.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/playstation3-qte-preview.webp" alt="Battlefield 3 knife QTE with PlayStation 3 controls" width="100%"></a>
+      <a href="https://raw.githubusercontent.com/TheTronuo/BF3GamepadFix/main/assets/screenshots/playstation3-qte.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/playstation3-qte-preview.webp" alt="Battlefield 3 knife QTE with PlayStation 3 controls" width="100%"></a>
       <br><em>PlayStation 3</em>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="https://raw.githubusercontent.com/tronuo0/BF3GamepadFix/main/assets/screenshots/xbox360-tank.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/xbox360-tank-preview.webp" alt="Battlefield 3 tank controls tutorial with Xbox 360 controls" width="100%"></a>
+      <a href="https://raw.githubusercontent.com/TheTronuo/BF3GamepadFix/main/assets/screenshots/xbox360-tank.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/xbox360-tank-preview.webp" alt="Battlefield 3 tank controls tutorial with Xbox 360 controls" width="100%"></a>
       <br><em>Xbox 360</em>
     </td>
     <td width="50%" align="center">
-      <a href="https://raw.githubusercontent.com/tronuo0/BF3GamepadFix/main/assets/screenshots/playstation3-tank.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/playstation3-tank-preview.webp" alt="Battlefield 3 tank controls tutorial with PlayStation 3 controls" width="100%"></a>
+      <a href="https://raw.githubusercontent.com/TheTronuo/BF3GamepadFix/main/assets/screenshots/playstation3-tank.png" target="_blank" rel="noopener noreferrer"><img src="assets/screenshots/playstation3-tank-preview.webp" alt="Battlefield 3 tank controls tutorial with PlayStation 3 controls" width="100%"></a>
       <br><em>PlayStation 3</em>
     </td>
   </tr>
@@ -48,32 +48,43 @@ Gamepad controls and Xbox 360 / PlayStation button prompts for the **Battlefield
 
 ## Install
 
-1. Close the game.
-2. [Download **BF3GamepadFix.exe**](https://github.com/tronuo0/BF3GamepadFix/releases/download/v0.22.4/BF3GamepadFix.exe) and open it.
-3. Choose **Xbox 360** or **PlayStation 3**, then click **Install**.
-4. When the button changes to **Installed**, launch the game normally.
+1. Close Battlefield 3.
+2. [Download **BF3GamepadFix-0.24.0-ASI.zip**](https://github.com/TheTronuo/BF3GamepadFix/releases/download/v0.24.0/BF3GamepadFix-0.24.0-ASI.zip) and extract it.
+3. Copy these four files into the game folder, next to `bf3.exe`:
+   - `BF3GamepadFix.asi`
+   - `BF3Controller.ini`
+   - `winmm.dll`
+   - `winmm.ini`
+4. Launch the game normally.
 
-The installer finds the game through its location, EA installation records or Steam libraries. If it cannot find the game, click **Select game...** and select `bf3.exe`, then click **Install**. You can keep the installer in your Downloads folder. No ZIP extraction or manual file copying is needed.
+Requires Battlefield 3 resource build **1147186** on Windows. The package includes the x86 ASI Loader and UI Scaling Fix. No installer or file renaming is needed. Original CAS archives and the BuildInfo DLL stay unchanged; resource patches are applied in memory without a large disk cache.
 
-Requires **64-bit Windows** and Battlefield 3 resource build **1147186**. The installer checks compatibility before changing game files. Download the EXE under the release's **Assets**; the source archives are for developers.
+**Upgrading from the EXE version:** restore the previous installation using its installer before copying the ASI files. Close the game, keep the old backup folder, and run the previous EXE with your game path:
+
+```powershell
+.\BF3GamepadFix.exe remove "C:\Games\Battlefield 3"
+```
+
+To uninstall the ASI version, close the game and remove the four copied files. You can also remove `BF3GamepadFix.log`. No archive restoration is needed after the ASI version.
 
 ## Settings
 
-Open the installer again and select **Xbox 360** or **PlayStation 3**. Once installed, selecting either option saves the prompt style immediately. Restart the game to apply it.
-
-You can also edit `BF3Controller.ini` next to `bf3.exe`:
+Edit `BF3Controller.ini` next to `bf3.exe`, then restart the game:
 
 ```ini
 [Controller]
 PromptStyle=Xbox360
+UIScalingFix=1
 ```
 
-| Value | Button prompts |
+| Setting | Values |
 | :--- | :--- |
-| `Xbox360` | Xbox 360 (default) |
-| `PS3` | PlayStation 3 |
+| `PromptStyle` | `Xbox360` (default) or `PS3` |
+| `UIScalingFix` | `1` enables the built-in HUD and prompt scaling fix (default); `0` disables it |
 
-This changes the button icons; controls use XInput in both modes. PlayStation controllers must be available to the game through XInput.
+Older INI files without `UIScalingFix` use `1`. This setting does not change fullscreen mode or screen resolution. Disabling it keeps gamepad support active.
+
+Prompt style changes the button icons; controls use XInput in both modes. PlayStation controllers must be available to the game through XInput.
 
 ## Credits
 

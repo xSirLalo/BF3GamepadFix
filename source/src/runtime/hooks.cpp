@@ -3,6 +3,9 @@
 #include "bf3/runtime/hash_rules.hpp"
 #include "bf3/runtime/input_frames.hpp"
 #include "bf3/runtime/log.hpp"
+#ifdef BF3_ASI
+#include "bf3/runtime/resource_memory.hpp"
+#endif
 #include <MinHook.h>
 #include <cstring>
 
@@ -51,7 +54,8 @@ bool install_hooks(BYTE* image) noexcept {
         return false;
     }
     game_base = image;
-    if (MH_Initialize() != MH_OK) {
+    const auto initialized = MH_Initialize();
+    if (initialized != MH_OK && initialized != MH_ERROR_ALREADY_INITIALIZED) {
         log_line("MinHook initialization failed");
         return false;
     }
@@ -77,6 +81,17 @@ bool install_hooks(BYTE* image) noexcept {
         log_line("Hook enable failed; hooks skipped");
         return false;
     }
+#ifdef BF3_ASI
+    if (!install_resource_read_hook(image)) {
+        MH_DisableHook(sha);
+        MH_DisableHook(text);
+        MH_RemoveHook(sha);
+        MH_RemoveHook(text);
+        MH_Uninitialize();
+        log_line("Resource hook failed; controller hooks rolled back");
+        return false;
+    }
+#endif
     return true;
 }
 } // namespace bf3::runtime

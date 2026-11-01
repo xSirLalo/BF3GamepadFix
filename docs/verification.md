@@ -1,5 +1,22 @@
 # Verified results
 
+## 0.24.0 ASI runtime — 2026-11-01
+
+- Five Release Win32 CTest checks pass: deferred bootstrap, native resource I/O,
+  guarded ASI loading, prompt hooks and runtime/config/UI behavior.
+- The two API hook paths pass on threads with a 64 KiB stack reserve, covering
+  the stack overflow observed in the 0.23.2 trial.
+- All 38 embedded patches reproduce the expected resource identities through
+  full and fragmented native reads. All three original CAS hashes remain intact.
+- All 14 UI guards match the actual unpacked supported BF3 image.
+- UIScalingFix defaults to 1. Tests cover 0/1, missing and invalid values, disabled
+  writes, already-applied patches and rejection of unknown or mixed UI bytes.
+- The original BuildInfo DLL retains its stock hash; no CAS cache is generated.
+
+Actual gameplay validation of this ASI build and full campaign coverage remain
+pending. Earlier gameplay confirmation of prompt artwork does not establish
+startup or campaign coverage for the new loader path.
+
 ## 0.22.4 single-EXE installer
 
 The release embeds the existing verified 0.22.3 runtime and all 38 XOR patches in

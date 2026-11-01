@@ -4,5 +4,5 @@
 
 namespace bf3::runtime {
 bool install_hooks(BYTE* image) noexcept;
-void initialize_runtime() noexcept;
+bool initialize_runtime() noexcept;
 } // namespace bf3::runtime

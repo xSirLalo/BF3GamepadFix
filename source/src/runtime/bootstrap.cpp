@@ -6,23 +6,41 @@
 #include "bf3/runtime/ui_scaling.hpp"
 
 namespace bf3::runtime {
-void initialize_runtime() noexcept {
+bool initialize_runtime() noexcept {
     static LONG initialized = 0;
     if (InterlockedCompareExchange(&initialized, 1, 0) != 0)
-        return;
+        return false;
     auto* image = reinterpret_cast<BYTE*>(GetModuleHandleW(nullptr));
+    #ifdef BF3_ASI
+    log_line("BF3GamepadFix 0.24.0 ASI drop-in: native Xbox actions; configurable artwork");
+    #else
     log_line(
         "Controller Mod 0.22.3 C++: Win32 menus; native Xbox actions; configurable prompt artwork; "
-        "UI scaling");
+        "runtime");
+    #endif
     if (!is_supported_executable(image)) {
         log_line("Unsupported executable; runtime changes skipped");
-        return;
+        return false;
     }
-    if (applyUiScalingPatches(image, address::image_size) != -1) {
-        log_line("UI scaling guard/write failed; Xbox hooks skipped");
-        return;
+    const auto ui = read_ui_scaling_config(config_path());
+    if (!ui.valid) log_line("Invalid UIScalingFix; default 1 selected");
+    switch (configure_ui_scaling(image, address::image_size, ui.enabled)) {
+    case UiScalingState::Disabled:
+        log_line("UIScalingFix=0: integrated UI scaling disabled");
+        break;
+    case UiScalingState::Applied:
+        log_line("UIScalingFix=1: all 14 guarded UI scaling patches applied by ASI");
+        break;
+    case UiScalingState::AlreadyApplied:
+        log_line("UIScalingFix=1: compatible UI scaling already active; no duplicate writes");
+        break;
+    case UiScalingState::Rejected:
+        log_line("UI scaling guard mismatch; UI left unchanged; controller initialization continues");
+        break;
+    case UiScalingState::WriteFailed:
+        log_line("UI scaling write failed; rollback attempted; controller hooks skipped");
+        return false;
     }
-    log_line("UI scaling: all 14 original guarded patches applied");
     if (install_hooks(image)) {
         log_line("Xbox prompts active: shared UI Platform remains win32; four local xenon widgets; "
                  "native PadInputActionData IDs");
@@ -35,6 +53,8 @@ void initialize_runtime() noexcept {
         } else {
             log_line("PromptStyle=Xbox360: original Xbox path; no presentation hook installed");
         }
+        return true;
     }
+    return false;
 }
 } // namespace bf3::runtime

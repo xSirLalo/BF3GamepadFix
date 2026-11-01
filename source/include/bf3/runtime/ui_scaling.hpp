@@ -15,4 +15,6 @@ extern const unsigned ui_scaling_patch_count;
 
 // -1: applied; >=0: rejected range; -2: write failure, rollback attempted.
 int applyUiScalingPatches(BYTE* base, DWORD image_size);
+enum class UiScalingState { Disabled, Applied, AlreadyApplied, Rejected, WriteFailed };
+UiScalingState configure_ui_scaling(BYTE* base, DWORD image_size, bool enabled);
 } // namespace bf3::runtime
