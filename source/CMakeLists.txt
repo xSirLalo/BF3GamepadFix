@@ -25,7 +25,7 @@ bf3_target(bf3_prompt)
 target_link_libraries(bf3_prompt PUBLIC bcrypt)
 add_library(bf3_core STATIC src/runtime/engine.cpp src/runtime/hash_rules.cpp
   src/runtime/input_frames.cpp src/runtime/config.cpp src/runtime/resource_memory.cpp
-  src/runtime/ui_scaling.cpp src/runtime/aim_assist.cpp)
+  src/runtime/ui_scaling.cpp src/runtime/aim_assist.cpp src/runtime/sound_focus.cpp)
 bf3_target(bf3_core)
 target_link_libraries(bf3_core PUBLIC bf3_prompt)
 set(patch_rc "")

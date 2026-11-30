@@ -3,6 +3,7 @@
 #include "bf3/runtime/hash_rules.hpp"
 #include "bf3/runtime/input_frames.hpp"
 #include "bf3/runtime/prompt_hook.hpp"
+#include "bf3/runtime/sound_focus.hpp"
 #include "bf3/runtime/ui_scaling.hpp"
 #include <array>
 #include <cstring>
@@ -80,6 +81,21 @@ int main() {
                "UI config fixture write failed");
         expect(runtime::read_ui_scaling_config(temporary_file).enabled &&
                !runtime::read_ui_scaling_config(temporary_file).valid, "Invalid UI setting fallback");
+        {
+            bool valid = false;
+            expect(runtime::read_sound_unfocused_enabled(temporary_file, valid) && valid,
+                   "Missing SoundUnfocused must default to 1");
+            expect(WritePrivateProfileStringW(L"Controller", L"SoundUnfocused", L"0", temporary_file),
+                   "Sound config fixture write failed");
+            expect(!runtime::read_sound_unfocused_enabled(temporary_file, valid) && valid,
+                   "SoundUnfocused=0 not read from INI");
+            expect(WritePrivateProfileStringW(L"Controller", L"SoundUnfocused", L"TYPO", temporary_file),
+                   "Sound config fixture write failed");
+            expect(runtime::read_sound_unfocused_enabled(temporary_file, valid) && !valid,
+                   "Invalid SoundUnfocused must default to 1");
+            expect(runtime::read_sound_unfocused_enabled(nullptr, valid) && valid,
+                   "Absent sound config path must default to 1");
+        }
         expect(WritePrivateProfileStringW(L"Controller", L"PromptStyle", L"PS3", temporary_file),
                "Config fixture write failed");
         expect(runtime::read_prompt_config(temporary_file).style == runtime::PromptStyle::PS3,

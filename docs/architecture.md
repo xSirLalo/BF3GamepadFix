@@ -40,6 +40,24 @@ comparing each retail routine with operands masked, then reading the result:
 | GFx memory-file ctor | `0x1367f00` | `0x1769e30` | same ABI (`ret 0Ch`), vtable operand differs |
 | Tooltip text return | `0x530594` | `0xb64524` | identical routine; `EntryInputAction` enum identical |
 | `AimAssistAllowed` jz / caller | `0xcc256a` / `0xcd70cc` | `0x76702a` / `0x77fc85` | same gate; `fb::Level::isMultiPlayer` (assert string) reads LevelData+0x62 |
+| Audio focus node jz / `hasFocus()` | `0x21c8ef` / `0xa7430` | `0x2c4943` / `0x1137c0` | same sound-graph node; `bf3_lan.exe` adds the debug variable `audio-debug-ignore-window-focus` |
+
+**Audio in unfocused windows (`SoundUnfocused`).** The sound-graph node at retail `0x21c830`
+(vtable slot `0x1c893e4`) writes `focused ? 1.0 : 0.0` to one of its outputs, with
+`focused = EntitySettings.ExecutionMode == ExecutionMode_GameView (1) || hasFocus()`.
+`hasFocus()` (`0xa7430`) is the window-active flag (set by the input window procedure on
+`WM_ACTIVATEAPP` and clicks) and `GetForegroundWindow() == game window` (or `parentHwnd`).
+It is the only audio reader of `hasFocus()` (the other callers are input, cursor, movie and
+swap-chain code); its 0.0 output matches the observed silence of every unfocused window.
+Message filters on the queue do not stop it: `WM_ACTIVATEAPP` is sent, not posted, so it
+reaches the window procedure directly and clears the flag. `SoundUnfocused=1` turns the
+GameView `jz` into `jmp` (one byte, guarded by the 41-byte gate including the `hasFocus` call
+and the 1.0/0.0 select, plus the 65-byte `hasFocus()` body). No console variable covers it in
+retail: `audio-debug-ignore-window-focus` exists only in `bf3_lan.exe` (debug variable,
+default off, not a `-Section.Field` setting), and forcing `EntitySettings.ExecutionMode` to
+GameView would also change the other routines that read it (editor game-view paths). The window procedures and `hasFocus()` are identical in
+both builds, so the reason co-op keeps sounding is not in this code path (most likely the
+co-op audio data); the patch is applied there too and only removes the same dependency.
 
 The reflection layouts used by the runtime (`PadInputActionData`, `InputActionData`,
 `LevelDescription`) and the 70-entry `EntryInputActionEnum` are identical in both builds.

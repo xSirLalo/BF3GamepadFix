@@ -6,6 +6,7 @@
 #include "bf3/runtime/aim_assist.hpp"
 #include "bf3/runtime/engine.hpp"
 #include "bf3/runtime/prompt_hook.hpp"
+#include "bf3/runtime/sound_focus.hpp"
 #include "bf3/runtime/ui_scaling.hpp"
 #include <cstring>
 #include <filesystem>
@@ -48,13 +49,21 @@ void check_table(const rt::BuildProfile& b) {
     expect(b.guard_size <= b.image_size && b.guard_size, n + ": guard bound");
     std::vector<rt::ByteGuard> guards{b.sha_final, b.binding_text, b.string_ctor,
         b.memory_file_ctor[0], b.memory_file_ctor[1], b.memory_file_ctor[2], b.cas_read_entry,
-        b.tooltip_text_code, b.aim_gate, b.aim_guards[0], b.aim_guards[1], b.aim_guards[2]};
+        b.tooltip_text_code, b.aim_gate, b.aim_guards[0], b.aim_guards[1], b.aim_guards[2],
+        b.focus_gate, b.focus_has_focus};
     for (const auto& g : guards)
         expect(g.bytes && g.size && g.rva && g.rva + g.size <= b.guard_size, n + ": guard bounds");
     expect(b.tooltip_text_code.rva + b.tooltip_text_code.size == b.tooltip_text_return,
            n + ": tooltip guard must end at the return address");
     expect(b.aim_jcc > b.aim_gate.rva && b.aim_jcc < b.aim_gate.rva + b.aim_gate.size &&
                b.aim_gate.bytes[b.aim_jcc - b.aim_gate.rva] == 0x74, n + ": aim jcc");
+    expect(b.focus_jcc > b.focus_gate.rva && b.focus_jcc < b.focus_gate.rva + b.focus_gate.size &&
+               b.focus_gate.bytes[b.focus_jcc - b.focus_gate.rva] == 0x74, n + ": focus jcc");
+    LONG focus_rel = 0;  // call hasFocus at gate+6 (E8 rel32)
+    std::memcpy(&focus_rel, b.focus_gate.bytes + 7, sizeof(focus_rel));
+    expect(b.focus_gate.bytes[6] == 0xe8 &&
+               b.focus_gate.rva + 11 + static_cast<DWORD>(focus_rel) == b.focus_has_focus.rva,
+           n + ": focus gate does not call hasFocus");
     expect(b.ui_patches && b.ui_patch_count == 14, n + ": 14 UI patches");
     for (unsigned i = 0; i < b.ui_patch_count; ++i) {
         const auto& p = b.ui_patches[i];
@@ -75,7 +84,8 @@ void synthetic(const rt::BuildProfile& b, const rt::BuildProfile& other) {
            n + ": empty image accepted");
     for (const auto& g : {b.sha_final, b.binding_text, b.string_ctor, b.memory_file_ctor[0],
                           b.memory_file_ctor[1], b.memory_file_ctor[2], b.tooltip_text_code,
-                          b.aim_gate, b.aim_guards[0], b.aim_guards[1], b.aim_guards[2]})
+                          b.aim_gate, b.aim_guards[0], b.aim_guards[1], b.aim_guards[2],
+                          b.focus_gate, b.focus_has_focus})
         put(p, g);
     p[b.platform_instruction] = 0x68;
     const DWORD win32 = 0x400000 + b.win32_string;
@@ -98,6 +108,18 @@ void synthetic(const rt::BuildProfile& b, const rt::BuildProfile& other) {
                p[b.aim_jcc] == 0xeb, n + ": aim gate");
     expect(rt::configure_mp_aim_assist(p, b.guard_size, true, b) == rt::AimAssistState::AlreadyApplied,
            n + ": aim gate applied twice");
+    expect(rt::configure_sound_unfocused(p, b.guard_size, false, b) == rt::SoundFocusState::Disabled &&
+               p[b.focus_jcc] == 0x74, n + ": SoundUnfocused=0 wrote");
+    p[b.focus_has_focus.rva + 2] ^= 1;
+    expect(rt::configure_sound_unfocused(p, b.guard_size, true, b) == rt::SoundFocusState::Rejected &&
+               p[b.focus_jcc] == 0x74, n + ": changed hasFocus accepted");
+    p[b.focus_has_focus.rva + 2] ^= 1;
+    expect(rt::configure_sound_unfocused(p, b.guard_size, true, other) == rt::SoundFocusState::Rejected,
+           n + ": other build's focus gate accepted");
+    expect(rt::configure_sound_unfocused(p, b.guard_size, true, b) == rt::SoundFocusState::Applied &&
+               p[b.focus_jcc] == 0xeb, n + ": focus gate");
+    expect(rt::configure_sound_unfocused(p, b.guard_size, true, b) == rt::SoundFocusState::AlreadyApplied,
+           n + ": focus gate applied twice");
     for (unsigned i = 0; i < b.ui_patch_count; ++i)
         std::memcpy(p + b.ui_patches[i].rva, b.ui_patches[i].expected, b.ui_patches[i].size);
     expect(rt::configure_ui_scaling(p, b.guard_size, true, other.ui_patches, other.ui_patch_count) ==
@@ -231,6 +253,9 @@ void real_file(const std::filesystem::path& path, const rt::BuildProfile& b) {
     expect(rel_target(p, b.aim_gate.rva + 12) == b.aim_guards[1].rva, n + ": IsMultiplayer call");
     expect(rt::configure_mp_aim_assist(p, size, true, b) == rt::AimAssistState::Applied &&
                p[b.aim_jcc] == 0xeb, n + ": aim gate on the real image");
+    expect(rel_target(p, b.focus_gate.rva + 6) == b.focus_has_focus.rva, n + ": hasFocus call");
+    expect(rt::configure_sound_unfocused(p, size, true, b) == rt::SoundFocusState::Applied &&
+               p[b.focus_jcc] == 0xeb, n + ": audio focus gate on the real image");
     expect(rt::configure_ui_scaling(p, size, true, b.ui_patches, b.ui_patch_count) ==
                rt::UiScalingState::Applied, n + ": 14 UI scaling guards on the real image");
     // Code caves: each branch reaches its cave and the nametag cave jumps back after its site.

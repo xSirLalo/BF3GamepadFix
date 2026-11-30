@@ -4,6 +4,7 @@
 #include "bf3/runtime/hooks.hpp"
 #include "bf3/runtime/log.hpp"
 #include "bf3/runtime/prompt_hook.hpp"
+#include "bf3/runtime/sound_focus.hpp"
 #include "bf3/runtime/ui_scaling.hpp"
 #include <cstdio>
 
@@ -71,6 +72,28 @@ bool initialize_runtime() noexcept {
             break;
         case AimAssistState::WriteFailed:
             log_line("Aim assist write failed; original byte restored");
+            break;
+        }
+    }
+    {
+        bool valid = true;
+        const bool sound = read_sound_unfocused_enabled(config_path(), valid);
+        if (!valid) log_line("Invalid SoundUnfocused; default 1 selected");
+        switch (configure_sound_unfocused(image, build.guard_size, sound, build)) {
+        case SoundFocusState::Disabled:
+            log_line("SoundUnfocused=0: audio is silenced while the window is not focused");
+            break;
+        case SoundFocusState::Applied:
+            log_line("SoundUnfocused=1: audio keeps playing in unfocused windows");
+            break;
+        case SoundFocusState::AlreadyApplied:
+            log_line("SoundUnfocused=1: audio focus gate already open");
+            break;
+        case SoundFocusState::Rejected:
+            log_line("Audio focus guard mismatch; unfocused windows stay silent");
+            break;
+        case SoundFocusState::WriteFailed:
+            log_line("Audio focus write failed; original byte restored");
             break;
         }
     }

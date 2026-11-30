@@ -8,6 +8,7 @@
 > - LB/RB tab switching on PC tab bars (Options, customization); Back: tap = spot, hold = scoreboard (console `InputListener`).
 > - D-pad glyphs next to gadget tooltips (gadget 1 = D-pad left, gadget 2 = D-pad right).
 > - Console aim assist (slowdown/snap) allowed in multiplayer and co-op: `[Controller] AimAssistMP=1` in `BF3Controller.ini` (default 1, set 0 to disable).
+> - Sound in every split-screen window: the retail build silences a window as soon as it loses focus (audio focus node of the sound graph). `[Controller] SoundUnfocused=1` (default) keeps all windows audible; `0` restores the original behaviour. `bf3_lan.exe` (co-op) already plays sound in every window; the same guarded byte is applied there with no audible change.
 > - Patches also cover the copies inside the expansion maps (Back to Karkand, Close Quarters, Armored Kill, Aftermath, End Game); each expansion is optional.
 > - Resource reads are patched from any call-site of the CAS reader import (synchronous reads only).
 >

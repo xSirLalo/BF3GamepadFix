@@ -66,6 +66,12 @@ struct BuildProfile {
     ByteGuard aim_gate;
     DWORD aim_jcc;
     ByteGuard aim_guards[3];
+    // Audio window-focus node: focused = (EntitySettings.ExecutionMode == GameView) ||
+    // hasFocus(); output 1.0 / 0.0. The gate covers the test, the hasFocus() call and the
+    // select; jz -> jmp at focus_jcc always reports focus. focus_has_focus guards the callee.
+    ByteGuard focus_gate;
+    DWORD focus_jcc;
+    ByteGuard focus_has_focus;
     // Integrated UI scaling patches for this build (0 = feature unavailable)
     const UiScalingPatch* ui_patches;
     unsigned ui_patch_count;
