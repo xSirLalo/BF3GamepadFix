@@ -206,17 +206,16 @@ Bytes embedded_delta(HINSTANCE module, std::size_t index) {
 }
 }
 bool install_resource_read_hook(BYTE* image) noexcept {
-    constexpr BYTE entry[] = {0x8b,0x54,0x24,0x08,0x83,0xec,0x18,0x8b,0xc2,0x0b,0x44,0x24,0x24};
-    BYTE call[] = {0xff,0x15,0,0,0,0};
-    const auto import_address = reinterpret_cast<std::uintptr_t>(image) + cas_read_import;
-    std::memcpy(call + 2, &import_address, sizeof(import_address));
-    if (!image || patches.empty() || import_slot ||
-        std::memcmp(image + cas_read_entry, entry, sizeof(entry)) ||
-        std::memcmp(image + cas_read_call, call, sizeof(call))) {
+    return install_resource_read_hook(image, active_build());
+}
+bool install_resource_read_hook(BYTE* image, const BuildProfile& build) noexcept {
+    // Entry bytes of the native CAS reader and its `call [ReadFile import]` (build table).
+    if (!image || patches.empty() || import_slot || !has_expected_cas_reader(image, build)) {
         log_line("Native CAS read guard failed; resource hook skipped");
         return false;
     }
-    auto* slot = reinterpret_cast<PVOID*>(image + cas_read_import);
+    constexpr DWORD call_size = 6;  // ff 15 <import>
+    auto* slot = reinterpret_cast<PVOID*>(image + build.cas_read_import);
     MEMORY_BASIC_INFORMATION memory{};
     const auto proc = *slot;
     if (!proc || !VirtualQuery(proc, &memory, sizeof(memory)) || memory.State != MEM_COMMIT ||
@@ -226,7 +225,7 @@ bool install_resource_read_hook(BYTE* image) noexcept {
     query_file = ntdll ? reinterpret_cast<Query>(GetProcAddress(ntdll, "NtQueryInformationFile")) : nullptr;
     if (!query_file) return false;
     original_read = reinterpret_cast<Read>(proc);
-    expected_return = image + cas_read_call + sizeof(call);
+    expected_return = image + build.cas_read_call + call_size;
     image_base = image;
     import_slot = slot;
     if (!exchange_import(proc, reinterpret_cast<PVOID>(&read_hook))) {
@@ -283,11 +282,15 @@ void remove_resource_overlays() noexcept {
 }
 bool install_resource_read_hook_for_test(BYTE* image,
                                         std::vector<MemoryResource> resources) noexcept {
+    return install_resource_read_hook_for_test(image, std::move(resources), retail_build());
+}
+bool install_resource_read_hook_for_test(BYTE* image, std::vector<MemoryResource> resources,
+                                        const BuildProfile& build) noexcept {
     try {
         set_patches(std::move(resources));
     } catch (...) {
         return false;
     }
-    return install_resource_read_hook(image);
+    return install_resource_read_hook(image, build);
 }
 }

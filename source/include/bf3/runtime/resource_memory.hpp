@@ -45,11 +45,17 @@ std::vector<DlcGroupResult> prepare_dlc_resources(
 int overlay_memory_read(const std::vector<MemoryResource>& resources,
                         const wchar_t* archive, std::uint64_t offset,
                         BYTE* data, std::size_t size) noexcept;
+struct BuildProfile;
 bool prepare_resource_overlays(HINSTANCE module) noexcept;
+// Without a profile: active_build() (retail until the runtime selects another build).
 bool install_resource_read_hook(BYTE* image) noexcept;
+bool install_resource_read_hook(BYTE* image, const BuildProfile& build) noexcept;
 void remove_resource_overlays() noexcept;
 bool install_resource_read_hook_for_test(BYTE* image,
                                         std::vector<MemoryResource> resources) noexcept;
+bool install_resource_read_hook_for_test(BYTE* image, std::vector<MemoryResource> resources,
+                                        const BuildProfile& build) noexcept;
+// Retail 1147186 reader (BuildProfile::cas_read_* of retail_build()).
 inline constexpr DWORD cas_read_entry = 0xb16a0;
 inline constexpr DWORD cas_read_call = 0xb1763;
 inline constexpr DWORD cas_read_import = 0x1fbd668;

@@ -5,6 +5,7 @@
 #include "bf3/runtime/log.hpp"
 #include "bf3/runtime/prompt_hook.hpp"
 #include "bf3/runtime/ui_scaling.hpp"
+#include <cstdio>
 
 namespace bf3::runtime {
 bool initialize_runtime() noexcept {
@@ -19,13 +20,22 @@ bool initialize_runtime() noexcept {
         "Controller Mod 0.22.3 C++: Win32 menus; native Xbox actions; configurable prompt artwork; "
         "runtime");
     #endif
-    if (!is_supported_executable(image)) {
+    const auto* detected = detect_build(image);
+    if (!detected) {
         log_line("Unsupported executable; runtime changes skipped");
         return false;
     }
+    const auto& build = *detected;
+    set_active_build(&build);
+    {
+        char line[160];
+        _snprintf_s(line, sizeof(line), _TRUNCATE, "Executable build: %s", build.name);
+        log_line(line);
+    }
     const auto ui = read_ui_scaling_config(config_path());
     if (!ui.valid) log_line("Invalid UIScalingFix; default 1 selected");
-    switch (configure_ui_scaling(image, address::image_size, ui.enabled)) {
+    switch (configure_ui_scaling(image, build.guard_size, ui.enabled, build.ui_patches,
+                                 build.ui_patch_count)) {
     case UiScalingState::Disabled:
         log_line("UIScalingFix=0: integrated UI scaling disabled");
         break;
@@ -46,7 +56,7 @@ bool initialize_runtime() noexcept {
         bool valid = true;
         const bool aim = read_mp_aim_assist_enabled(config_path(), valid);
         if (!valid) log_line("Invalid AimAssistMP; default 1 selected");
-        switch (configure_mp_aim_assist(image, address::image_size_lan, aim)) {
+        switch (configure_mp_aim_assist(image, build.guard_size, aim, build)) {
         case AimAssistState::Disabled:
             log_line("AimAssistMP=0: console aim assist stays single-player only");
             break;
@@ -64,14 +74,14 @@ bool initialize_runtime() noexcept {
             break;
         }
     }
-    if (install_hooks(image)) {
+    if (install_hooks(image, build)) {
         log_line("Xbox prompts active: shared UI Platform remains win32; six local xenon widgets "
                  "(incl. KitBar, InputListener); TabBar LB/RB gate on PC; native PadInputActionData IDs");
         const auto config = read_prompt_config(config_path());
         if (!config.valid)
             log_line("Invalid PromptStyle; safe default Xbox360 selected");
         if (config.style == PromptStyle::PS3) {
-            if (install_ps3_prompt_hook(image))
+            if (install_ps3_prompt_hook(image, build))
                 log_line("PromptStyle=PS3: optional memory overlay active; Xbox input unchanged");
         } else {
             log_line("PromptStyle=Xbox360: original Xbox path; no presentation hook installed");

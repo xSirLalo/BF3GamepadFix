@@ -15,6 +15,7 @@
 namespace bf3::runtime {
 namespace {
 BYTE* game_base = nullptr;
+const BuildProfile* game_build = nullptr;
 using ShaFinal = int(__cdecl*)(unsigned char*, void*);
 using BindingText = void*(__cdecl*)(void*, const InputBindingVector*);
 using StringCtor = void(__thiscall*)(void*, const char*, const char*);
@@ -31,8 +32,8 @@ int __cdecl sha_final_hook(unsigned char* output, void* context) {
 const char* guarded_frame(const InputBindingVector* bindings) noexcept {
     __try {
         return choose_native_pad_frame(
-            bindings, *reinterpret_cast<WORD*>(game_base + address::pad_type_first),
-            *reinterpret_cast<WORD*>(game_base + address::pad_type_last));
+            bindings, *reinterpret_cast<WORD*>(game_base + game_build->pad_type_first),
+            *reinterpret_cast<WORD*>(game_base + game_build->pad_type_last));
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return nullptr;
     }
@@ -44,17 +45,13 @@ DWORD logged_shapes[64]{};
 LONG logged_count = 0;
 // MP fork: the soldier tooltip text routine (thiscall, ret 8) does
 //   concept = mapping->concept(action); bindings = mapping->bindings(concept);
-//   binding_text(output, bindings)   // returns to RVA 0x530594
+//   binding_text(output, bindings)   // returns to BuildProfile::tooltip_text_return
 // For the console gadget rows (UIWeaponTooltipLogic_Console header lines) the PC
 // runtime map returns an empty vector, although Input/VeniceSoldierInputMapping
 // routes EntryInputAction 26 -> concept 39 and 29 -> concept 42, which the native
 // Xbox Actions array binds to D-pad left (IDB 2) and D-pad right (IDB 3). Only the
 // prompt artwork is chosen here; gadget switching itself is untouched.
-constexpr DWORD tooltip_text_return = 0x530594;
-constexpr BYTE tooltip_text_code[] = {
-    0x8b, 0x44, 0x24, 0x0c, 0x3d, 0x80, 0x00, 0x00, 0x00, 0x74, 0x24, 0x50, 0x8b, 0xce,
-    0xe8, 0xcf, 0x81, 0x6b, 0x00, 0x50, 0x8b, 0xce, 0xe8, 0x27, 0x81, 0x6b, 0x00, 0x8b,
-    0x74, 0x24, 0x08, 0x50, 0x56, 0xe8, 0xbc, 0xbf, 0xfd, 0xff};
+// (retail RVA 0x530594, bf3_lan.exe 0xb64524; the 38 code bytes before it are guarded)
 bool tooltip_caller_known = false;
 
 const char* console_gadget_frame(DWORD action) noexcept {
@@ -122,7 +119,7 @@ void* __cdecl binding_text_hook(void* output, const InputBindingVector* bindings
     const auto* frame = guarded_frame(bindings);
     DWORD action = 0xffffffff;
     if (tooltip_caller_known &&
-        static_cast<BYTE*>(_ReturnAddress()) == game_base + tooltip_text_return) {
+        static_cast<BYTE*>(_ReturnAddress()) == game_base + game_build->tooltip_text_return) {
         action = tooltip_action(&bindings);
         if (!frame)
             frame = console_gadget_frame(action);
@@ -130,24 +127,26 @@ void* __cdecl binding_text_hook(void* output, const InputBindingVector* bindings
     log_binding(bindings, frame, action);
     if (!frame || !output)
         return real_binding_text(output, bindings);
-    // Use the same engine String constructor as 0x0090C669. The active action
-    // map supplies the GFx frame; no keyboard-label or localization heuristics.
+    // Use the same engine String constructor as the formatter's own empty result
+    // (retail 0x0090C669). The active action map supplies the GFx frame; no
+    // keyboard-label or localization heuristics.
     std::memset(output, 0, 16);
-    reinterpret_cast<StringCtor>(game_base + address::string_ctor)(output, frame,
-                                                                   frame + std::strlen(frame));
+    reinterpret_cast<StringCtor>(game_base + game_build->string_ctor.rva)(
+        output, frame, frame + std::strlen(frame));
     return output;
 }
 } // namespace
 
-bool install_hooks(BYTE* image) noexcept {
-    if (!has_expected_hook_targets(image, address::image_size)) {
+bool install_hooks(BYTE* image) noexcept { return install_hooks(image, active_build()); }
+
+bool install_hooks(BYTE* image, const BuildProfile& build) noexcept {
+    if (!has_expected_hook_targets(image, build)) {
         log_line("Xbox code/data guard failed; hooks skipped");
         return false;
     }
     game_base = image;
-    tooltip_caller_known =
-        !std::memcmp(image + tooltip_text_return - sizeof(tooltip_text_code), tooltip_text_code,
-                     sizeof(tooltip_text_code));
+    game_build = &build;
+    tooltip_caller_known = has_expected_tooltip_caller(image, build);
     log_line(tooltip_caller_known ? "Tooltip text call-site guard matched (console D-pad gadget glyphs)"
                                   : "Tooltip text call-site guard mismatch; D-pad gadget glyph fallback off");
     const auto initialized = MH_Initialize();
@@ -155,8 +154,8 @@ bool install_hooks(BYTE* image) noexcept {
         log_line("MinHook initialization failed");
         return false;
     }
-    auto* sha = image + address::sha_final;
-    auto* text = image + address::binding_text;
+    auto* sha = image + build.sha_final.rva;
+    auto* text = image + build.binding_text.rva;
     if (MH_CreateHook(sha, reinterpret_cast<LPVOID>(&sha_final_hook),
                       reinterpret_cast<LPVOID*>(&real_sha_final)) != MH_OK ||
         MH_CreateHook(text, reinterpret_cast<LPVOID>(&binding_text_hook),
@@ -178,7 +177,7 @@ bool install_hooks(BYTE* image) noexcept {
         return false;
     }
 #ifdef BF3_ASI
-    if (!install_resource_read_hook(image)) {
+    if (!install_resource_read_hook(image, build)) {
         MH_DisableHook(sha);
         MH_DisableHook(text);
         MH_RemoveHook(sha);

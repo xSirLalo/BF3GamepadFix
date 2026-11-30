@@ -16,8 +16,10 @@ LONG bootstrap_test_calls = 0;
 #endif
 bool hook_targets_ready(BYTE* image) noexcept {
     // The protection stub can leave target pages inaccessible before unpacking.
+    // bf3_lan.exe is not packed: its targets are ready when the ASI loads.
     __try {
-        return bf3::runtime::has_expected_hook_targets(image, bf3::runtime::address::image_size);
+        const auto* build = bf3::runtime::detect_build(image);
+        return build && bf3::runtime::has_expected_hook_targets(image, *build);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }

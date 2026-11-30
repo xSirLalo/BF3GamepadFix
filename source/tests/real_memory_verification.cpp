@@ -7,13 +7,21 @@
 namespace fs=std::filesystem;
 using namespace bf3;
 using namespace bf3::runtime;
-// Usage: bf3-real-memory-verification GAME ASI [--allow-missing-dlc]
+// Usage: bf3-real-memory-verification GAME ASI [--allow-missing-dlc] [--bf3lan]
+// --bf3lan drives the reads through the bf3_lan.exe (coop build) CAS reader ABI instead of retail.
 // Verifies every embedded base resource and every expansion copy through the native read-hook
 // ABI (positioned OVERLAPPED reads, partial reads, and plain stream reads), then hashes every
 // original archive: the CAS files and each expansion .sb that holds copies.
 int wmain(int argc,wchar_t** argv) {
-    if(argc!=3 && argc!=4) return 2;
-    const bool allow_missing=argc==4 && std::wstring(argv[3])==L"--allow-missing-dlc";
+    if(argc<3 || argc>5) return 2;
+    bool allow_missing=false, lan=false;
+    for(int i=3;i<argc;++i) {
+        const std::wstring option(argv[i]);
+        if(option==L"--allow-missing-dlc") allow_missing=true;
+        else if(option==L"--bf3lan") lan=true;
+        else return 2;
+    }
+    const auto& build=lan?coop_lan_build():retail_build();
     try {
         const auto module=LoadLibraryExW(argv[2],nullptr,LOAD_LIBRARY_AS_DATAFILE);
         if(!module) throw std::runtime_error("Cannot load embedded patches");
@@ -39,8 +47,8 @@ int wmain(int argc,wchar_t** argv) {
             if(groups[g].active) active.insert(g);
             else if(!allow_missing) throw std::runtime_error("Expansion group not verified");
         }
-        ReadStub stub;
-        if(!install_resource_read_hook_for_test(stub.image,resources)) throw std::runtime_error("IAT hook failed");
+        ReadStub stub(build);
+        if(!install_resource_read_hook_for_test(stub.image,resources,build)) throw std::runtime_error("IAT hook failed");
         std::size_t count=0, stream=0;
         for(const auto& resource:resources) {
             HANDLE file=CreateFileW(resource.archive.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
@@ -103,7 +111,7 @@ int wmain(int argc,wchar_t** argv) {
             ++(file.archive?sb_files:toc_files);
         }
         FreeLibrary(module);
-        std::cout<<count<<" real resources verified via native read hook ("<<base_count<<" base + "
+        std::cout<<count<<" real resources verified via the "<<build.name<<" native read hook ("<<base_count<<" base + "
                  <<(count-base_count)<<" expansion copies; "<<stream<<" stream reads); payload "<<bytes
                  <<" bytes; "<<patch::release_archive_count()<<" original CAS, "<<sb_files
                  <<" expansion .sb and "<<toc_files<<" .toc SHA256 intact; no cache files.\n";

@@ -15,6 +15,54 @@ identity and all runtime RVAs. The executable must have the expected PE timestam
 image size, x86 machine type, and fixed image base. Hook targets and platform
 strings also have exact byte guards.
 
+### Supported builds (local MP fork)
+
+`engine.cpp` holds one `BuildProfile` per executable, selected only by PE timestamp plus
+SizeOfImage (`detect_build`); an unknown pair changes nothing. Every hook target, guard,
+data address and UI scaling table comes from the selected profile. Functions without a
+profile argument keep the retail values, so the retail behaviour and its tests are unchanged.
+
+| Build | Timestamp | SizeOfImage |
+| --- | --- | --- |
+| Retail 1147186 (`bf3.exe`, BF-Portable `lanbf3.exe`) | `0x511C9356` | `0x208A000` / `0x2089000` |
+| `bf3_lan.exe` (VeniceXpack5 `Final_server`, co-op) | `0x52396791` | `0x28F3000` |
+
+`bf3_lan.exe` is an internal DICE build with asserts. Its routines were located statically by
+comparing each retail routine with operands masked, then reading the result:
+
+| Item | Retail | `bf3_lan.exe` | Evidence |
+| --- | --- | --- | --- |
+| CAS reader / `call [ReadFile]` / import | `0xb16a0` / `0xb1763` / `0x1fbd668` | `0x123220` / `0x123386` / `0x27cf6e8` | same reader plus an assert block (frame `0x148`); import resolved by name |
+| SHA1 finalization | `0xebdd40` | `0x1273310` | identical 64 bytes |
+| Button-text formatter | `0x50c550` | `0xb359b0` | identical function; its empty result calls the String thunk `0x25bd` -> `0xd2b0` |
+| Pad type interval | `0x1ff604c/4e` | `0x280a194/96` | `PadInputActionData` TypeInfo (VA `0x2c0a180`) +0x14/+0x16, read by the formatter itself |
+| UI platform push / `win32` / `xenon` | `0x46540b` / `0x1c70f8c` / `0x1c70f84` | `0x96b49b` / `0x2054440` / `0x2054438` | same message handler |
+| GFx memory-file ctor | `0x1367f00` | `0x1769e30` | same ABI (`ret 0Ch`), vtable operand differs |
+| Tooltip text return | `0x530594` | `0xb64524` | identical routine; `EntryInputAction` enum identical |
+| `AimAssistAllowed` jz / caller | `0xcc256a` / `0xcd70cc` | `0x76702a` / `0x77fc85` | same gate; `fb::Level::isMultiPlayer` (assert string) reads LevelData+0x62 |
+
+The reflection layouts used by the runtime (`PadInputActionData`, `InputActionData`,
+`LevelDescription`) and the 70-entry `EntryInputActionEnum` are identical in both builds.
+The 14 UI scaling fixes are relocated in `ui_scaling_data_bf3lan.inc` (each guard includes
+unchanged context bytes; the two code caves use the incremental-link thunk padding at
+`0x3000`). Two needed more than relocation:
+
+- Commo rose cave: retail reads `g_dxRenderer` (`0x23577d4`) +0x1a4/+0x1a6. The 2011 open
+  beta PDB names the global and gives `DxRenderer::m_viewport`/`m_preferredDisplayRect`
+  (`ViewportRect {x, y, width, height}`); in `bf3_lan.exe` the renderer fields sit 0x10 later
+  (adjacent accessors `lea +0x1a0`/`lea +0x1b0`, `internalSetViewport` writes +0x1a0), so the
+  cave reads `g_dxRenderer` (`0x2b13f48`) +0x1b4/+0x1b6.
+- Flicker fix: retail chose 1024 or 2048 for the font cache texture with immediates; this build
+  reads `UI.FontCacheTexture*` (frontend, default 2048) or `UI.LevelFontCacheTexture*` (in
+  game, default 1024). `jz` -> `jmp` keeps the 2048 frontend size in game, as retail does.
+
+The co-op levels (`COOP_*`, Data and Update/Patch) are CAS bundles; every patched resource
+they list has the catalog SHA1 and CAS range of the pinned base resource, so they need no
+extra copies. `bf3-build-table-tests` checks the table, synthetic images per build, the
+`bf3_lan.exe` read-hook ABI and, when the files exist, every guard against `bf3_lan.exe` and
+the retail `lanbf3.exe` image on disk (`bf3lan-file-guards`, `retail-file-guards`).
+`bf3-real-memory-verification ... --bf3lan` drives the real resources through the co-op reader ABI.
+
 `ui_scaling.cpp` contains the 14 retained upstream scaling patches. It checks all
 expected bytes before the first write, restores page protection after writes, and
 attempts rollback on an OS write failure. These addresses and replacement bytes

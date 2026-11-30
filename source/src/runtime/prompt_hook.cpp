@@ -61,11 +61,15 @@ void* __fastcall memory_file_ctor_hook(void* self, void*, const char* name, cons
 } // namespace
 
 bool install_ps3_prompt_hook(BYTE* image) noexcept {
-    if (!has_expected_prompt_target(image, address::image_size)) {
+    return install_ps3_prompt_hook(image, active_build());
+}
+
+bool install_ps3_prompt_hook(BYTE* image, const BuildProfile& build) noexcept {
+    if (!has_expected_prompt_target(image, build)) {
         log_line("PS3 memory-file constructor guard failed; Xbox presentation retained");
         return false;
     }
-    auto* target = image + address::memory_file_ctor;
+    auto* target = image + build.memory_file_ctor[0].rva;
     if (MH_CreateHook(target, reinterpret_cast<LPVOID>(&memory_file_ctor_hook),
                       reinterpret_cast<LPVOID*>(&real_memory_file_ctor)) != MH_OK) {
         log_line("PS3 presentation hook creation failed; Xbox hooks retained");

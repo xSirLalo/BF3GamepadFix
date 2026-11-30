@@ -3,6 +3,7 @@
 > **Multiplayer fork.** This is a fork of [TheTronuo/BF3GamepadFix](https://github.com/TheTronuo/BF3GamepadFix) v0.24.0. All the original work (native Xbox actions, prompt artwork, QTE, in-memory resource patches, UI scaling) is by **TheTronuo**; see the [upstream releases](https://github.com/TheTronuo/BF3GamepadFix/releases) for the original builds. This fork adds console-style controller support for **local multiplayer** (BF-Portable / LAN server, split-screen with Nucleus Co-op):
 >
 > - Accepts the BF-Portable `lanbf3.exe` (same build 1147186, dumped without the DRM stub).
+> - Accepts `bf3_lan.exe` (DICE VeniceXpack5 `Final_server` build, PE timestamp 2013-09-18), the executable used for split-screen **co-op**. Every hook, guard and UI scaling position has its own entry in a per-build table selected by PE timestamp + SizeOfImage; the game data (and so the resource patches) are the same.
 > - Console deploy screen (`UISpawnMenuMPLogic`), console spawn button with countdown, console KitBar (D-pad class, LB/RB slots).
 > - LB/RB tab switching on PC tab bars (Options, customization); Back: tap = spot, hold = scoreboard (console `InputListener`).
 > - D-pad glyphs next to gadget tooltips (gadget 1 = D-pad left, gadget 2 = D-pad right).
