@@ -11,7 +11,7 @@
 > - Sound in every split-screen window: the retail build silences a window as soon as it loses focus (audio focus node of the sound graph). `[Controller] SoundUnfocused=1` (default) keeps all windows audible; `0` restores the original behaviour. `bf3_lan.exe` (co-op) already plays sound in every window; the same guarded byte is applied there with no audible change.
 > - Patches also cover the copies inside the expansion maps (Back to Karkand, Close Quarters, Armored Kill, Aftermath, End Game); each expansion is optional.
 > - Resource reads are patched from any call-site of the CAS reader import (synchronous reads only).
-> - **Co-op (since mp.2):** also runs on `bf3_lan.exe`, the co-op split-screen build (official R40 dedicated server, changelist 1427727, with 24 bytes patched to read Win32 data). The fix picks the right addresses per build.
+> - **Co-op (since mp.2):** also runs on `bf3_lan.exe`, the executable used for split-screen co-op missions. The fix picks the right addresses per build.
 > - **Sound in every window (since mp.2):** `[Controller] SoundUnfocused=1` (default) keeps audio playing in unfocused split-screen windows; `0` restores the original focus-only audio.
 >
 > Multiplayer releases are tagged `v0.24.0-mp.N` in this fork. Tested on a local server only; not intended for official/online servers.
