@@ -47,6 +47,14 @@ repeated reads are supported. Reads from other call-sites and archives pass
 through. The existing exact 38-entry SHA1 whitelist and Xbox controller hooks
 are retained. Resource-hook installation failure rolls back the controller hooks.
 
+MP fork: the hook now serves every call-site of that import and also plain stream
+reads on synchronous handles. Expansion maps (XP1–XP5) keep their own uncompressed
+copies of 12 of the patched EBX inside their level superbundles; 663 such copies
+(`src/patch/release_dlc_data.inc`) reuse the base deltas and SHA1 rules. Each
+expansion pack is an optional group: if its package is missing or a `.toc`, `.sb`
+size or copy differs, only that group is skipped and logged. See
+`docs/architecture.md` ("Expansion maps").
+
 InitializeASI runs outside DllMain. When unpacked target bytes are already ready,
 it initializes immediately. Otherwise a guarded GetProcAddress resolver intercept
 returns an ABI-preserving wrapper for the real Engine.BuildInfo module's
@@ -73,9 +81,10 @@ completion and import routing, asynchronous exclusion, rollback, exhaustive smal
 fragment boundaries, atomic mismatch rejection, supported prompt/config/input
 behavior, exact hash rules, UIScalingFix INI defaults/toggle/invalid values,
 UI patch enable/disable/repeated application and controller guards after scaling.
-The private bf3-real-memory-verification tool accepts GAME ASI and verifies all
-38 real local resource reads through the same native import callback, complete
-and fragmented replacement, and unchanged SHA256 of all three original CAS.
+The private bf3-real-memory-verification tool accepts GAME ASI [--allow-missing-dlc]
+and verifies all 41 real local resource reads plus every expansion copy through the
+same native import callback (complete, straddling, fragmented and stream reads), and
+unchanged SHA256 of the three original CAS and every expansion .sb/.toc involved.
 
 Local tests passed. Actual BF3 startup and gameplay require the user's in-game
 test. Check main menus, infantry,

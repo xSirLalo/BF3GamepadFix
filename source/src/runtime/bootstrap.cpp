@@ -1,3 +1,4 @@
+#include "bf3/runtime/aim_assist.hpp"
 #include "bf3/runtime/config.hpp"
 #include "bf3/runtime/engine.hpp"
 #include "bf3/runtime/hooks.hpp"
@@ -41,9 +42,31 @@ bool initialize_runtime() noexcept {
         log_line("UI scaling write failed; rollback attempted; controller hooks skipped");
         return false;
     }
+    {
+        bool valid = true;
+        const bool aim = read_mp_aim_assist_enabled(config_path(), valid);
+        if (!valid) log_line("Invalid AimAssistMP; default 1 selected");
+        switch (configure_mp_aim_assist(image, address::image_size_lan, aim)) {
+        case AimAssistState::Disabled:
+            log_line("AimAssistMP=0: console aim assist stays single-player only");
+            break;
+        case AimAssistState::Applied:
+            log_line("AimAssistMP=1: console aim assist (slowdown/snap) enabled in multiplayer and coop");
+            break;
+        case AimAssistState::AlreadyApplied:
+            log_line("AimAssistMP=1: multiplayer aim assist gate already open");
+            break;
+        case AimAssistState::Rejected:
+            log_line("Aim assist guard mismatch; multiplayer aim assist unchanged");
+            break;
+        case AimAssistState::WriteFailed:
+            log_line("Aim assist write failed; original byte restored");
+            break;
+        }
+    }
     if (install_hooks(image)) {
-        log_line("Xbox prompts active: shared UI Platform remains win32; four local xenon widgets; "
-                 "native PadInputActionData IDs");
+        log_line("Xbox prompts active: shared UI Platform remains win32; six local xenon widgets "
+                 "(incl. KitBar, InputListener); TabBar LB/RB gate on PC; native PadInputActionData IDs");
         const auto config = read_prompt_config(config_path());
         if (!config.valid)
             log_line("Invalid PromptStyle; safe default Xbox360 selected");

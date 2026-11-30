@@ -11,7 +11,7 @@ bool has_expected_prompt_target(const BYTE* image, DWORD size) noexcept {
     constexpr BYTE body[] = {0x8b, 0x44, 0x24, 0x10, 0x8b, 0x4c, 0x24,
                              0x14, 0x89, 0x46, 0x0c, 0x89, 0x4e, 0x10};
     constexpr BYTE tail[] = {0x5f, 0x8b, 0xc6, 0x5e, 0xc2, 0x0c, 0x00};
-    return image && size == address::image_size &&
+    return image && address::is_known_image_size(size) &&
            !std::memcmp(image + address::memory_file_ctor, prefix, sizeof(prefix)) &&
            !std::memcmp(image + address::memory_file_ctor + 0x24, body, sizeof(body)) &&
            !std::memcmp(image + address::memory_file_ctor + 0x4a, tail, sizeof(tail));
@@ -28,7 +28,7 @@ bool is_supported_executable(const BYTE* base) noexcept {
            nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR32_MAGIC &&
            nt->FileHeader.Machine == IMAGE_FILE_MACHINE_I386 &&
            nt->FileHeader.TimeDateStamp == address::timestamp &&
-           nt->OptionalHeader.SizeOfImage == address::image_size;
+           address::is_known_image_size(nt->OptionalHeader.SizeOfImage);
 }
 
 bool is_win32_ui(const BYTE* base, DWORD size) noexcept {
@@ -44,7 +44,7 @@ bool has_expected_hook_targets(const BYTE* base, DWORD size) noexcept {
     constexpr BYTE text_prefix[] = {0x8b, 0x4c, 0x24, 0x08, 0x83, 0xec,
                                     0x14, 0x33, 0xc0, 0x56, 0x3b, 0xc8};
     constexpr BYTE ctor_prefix[] = {0xe9, 0xf8, 0x74, 0x00, 0x00};
-    return is_win32_ui(base, size) && size == address::image_size &&
+    return is_win32_ui(base, size) && address::is_known_image_size(size) &&
            !std::memcmp(base + address::sha_final, sha_prefix, sizeof(sha_prefix)) &&
            !std::memcmp(base + address::binding_text, text_prefix, sizeof(text_prefix)) &&
            !std::memcmp(base + address::string_ctor, ctor_prefix, sizeof(ctor_prefix)) &&

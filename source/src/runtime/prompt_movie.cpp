@@ -6,14 +6,14 @@ patch::PromptLibrary make_ps3_prompt_movie(const std::uint8_t* bytes, std::size_
     if (!bytes || (size != 726805 && size != 662290))
         return {};
     const auto* expected = size == 726805
-                               ? "4863d5f29a27410842ce649f7ab9babb20295c176d2d5411cd8a1a1537a3ef98"
-                               : "dff5d2d030e299a10d9a3295ed2bf9694d7dbe0394fb1efd553d28f639412946";
+                               ? "b08315bdb9fb2599afd82d3c3d8ccdf2d3d84b350d0e8e2c105a4a895f96ce87"
+                               : "f93da6d3734761f5c6b291a2b4ef8036449a7076c9028174e0f5a87562a61b4f";
     if (sha256(bytes, size) != expected)
         return {};
     auto result = patch::switch_prompt_widgets_to_ps3(Bytes(bytes, bytes + size));
     const auto* golden = size == 726805
-                             ? "7f2026fa5fefe6e2734bfc27128a13a25f80b2bd7f050ffc105e2b9bbc9d7691"
-                             : "d4c974ebb00532e266fd7673b49db9fecc7002bcf582b8994709a8712fa1ae23";
+                             ? "ac7f69ca69a2c3e36c5f36ae604f9551b6b334bd60b4c9b646ebfcd34b0b7d1e"
+                             : "66c09206e8d45f761fa3bbd7406b8c30cfa77390ecfaba0e6f8a4d3a631de513";
     if (sha256(result.bytes) != golden)
         throw std::runtime_error("PS3 presentation output identity mismatch");
     return result;

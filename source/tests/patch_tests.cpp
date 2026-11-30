@@ -37,7 +37,7 @@ int wmain(int argc, wchar_t** argv) {
         expect(bf3::sha256(abc) ==
                    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
                "SHA256 known vector");
-        expect(patch::release_resource_count() == 38, "Expected all 38 release resources");
+        expect(patch::release_resource_count() == 41, "Expected all 41 release resources");
         expect(argc >= 2 && patch::generate_hash_rules() == read_text(argv[1]),
                "Generated runtime whitelist drift");
         bf3::Bytes raw(70001);
@@ -72,26 +72,30 @@ int wmain(int argc, wchar_t** argv) {
                 if (spec.decoded_size) {
                     const auto movie = patch::unpack_cas(original, spec.decoded_size);
                     const auto result = patch::patch_prompt_widgets(movie);
-                    expect(result.edits.size() == 4, "Four local prompt assignments required");
+                    // Six 28-byte platform assignments plus the 68-byte TabBar gate.
+                    expect(result.edits.size() == 7, "Seven local UI edits required");
                     assignments += result.edits.size();
-                    auto missing_assignment = movie;
-                    missing_assignment[result.edits[0].offset] ^= 1;
-                    rejects([&] { patch::patch_prompt_widgets(missing_assignment); },
-                            "Missing original assignment accepted");
+                    for (const auto& edit : result.edits) {
+                        auto missing = movie;
+                        missing[edit.offset] ^= 1;
+                        rejects([&] { patch::patch_prompt_widgets(missing); },
+                                "Missing original span accepted");
+                    }
                     for (std::size_t offset = 0; offset < movie.size(); ++offset) {
                         bool allowed = false;
                         for (const auto& edit : result.edits) {
-                            expect(edit.before.size() == 28 && edit.after.size() == 28,
+                            const auto size = edit.field.find("gate") == std::string::npos ? 28u : 68u;
+                            expect(edit.before.size() == size && edit.after.size() == size,
                                    "GFx branch offsets changed");
-                            allowed |= offset >= edit.offset && offset < edit.offset + 28;
+                            allowed |= offset >= edit.offset && offset < edit.offset + size;
                         }
                         expect(allowed || movie[offset] == result.bytes[offset],
                                "Unrelated UI byte changed");
                     }
                     const auto xbox = patch::unpack_cas(expected, spec.decoded_size);
                     const auto ps3 = bf3::runtime::make_ps3_prompt_movie(xbox.data(), xbox.size());
-                    expect(ps3.bytes.size() == xbox.size() && ps3.edits.size() == 5,
-                           "PS3 must change only four widgets and one QTE lookup");
+                    expect(ps3.bytes.size() == xbox.size() && ps3.edits.size() == 7,
+                           "PS3 must change only six widgets and one QTE lookup");
                     for (std::size_t offset = 0; offset < xbox.size(); ++offset) {
                         bool allowed = false;
                         for (const auto& edit : ps3.edits) {
@@ -115,8 +119,8 @@ int wmain(int argc, wchar_t** argv) {
                               << " SHA256=" << bf3::sha256(ps3.bytes) << '\n';
                 }
             }
-            expect(assignments == 8, "Both PC UI library variants must be covered");
-            std::cout << "38/38 resources byte-identical; eight local UI assignments; all "
+            expect(assignments == 14, "Both PC UI library variants must be covered");
+            std::cout << "41/41 resources byte-identical; fourteen local UI edits; all "
                          "unrelated UI bytes preserved.\n";
         }
         std::cout << "Patch tests passed: hashes, whitelist generation, CAS bounds, GFx guards, "

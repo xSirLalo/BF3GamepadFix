@@ -5,6 +5,10 @@
 namespace bf3::runtime {
 namespace address {
 inline constexpr DWORD image_size = 34119680;
+// BF-Portable lanbf3.exe: the same build dumped from memory without the 0x1000 DRM stub section
+// (same timestamp, same code at every guarded RVA). Accepted in addition to the retail size.
+inline constexpr DWORD image_size_lan = 0x02089000;
+inline constexpr bool is_known_image_size(DWORD size) noexcept { return size == image_size || size == image_size_lan; }
 inline constexpr DWORD timestamp = 0x511c9356;
 inline constexpr DWORD sha_final = 0xebdd40;
 inline constexpr DWORD binding_text = 0x50c550;

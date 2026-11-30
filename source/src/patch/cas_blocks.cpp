@@ -7,18 +7,29 @@ namespace bf3::patch {
 namespace {
 constexpr std::size_t block_size = 65536;
 
-Bytes compress_block(const std::uint8_t* raw, std::size_t size, int memory_level) {
+constexpr std::size_t split_step = 1024;
+
+// split == 0 is one plain zlib stream. Otherwise deflate(Z_BLOCK) ends the first
+// deflate block after `split` input bytes; the history window is kept and no
+// marker bytes are added, so any inflater decodes the same raw bytes.
+Bytes compress_block(const std::uint8_t* raw, std::size_t size, int memory_level,
+                     std::size_t split) {
     z_stream stream{};
     if (deflateInit2(&stream, 9, Z_DEFLATED, 15, memory_level, Z_DEFAULT_STRATEGY) != Z_OK) {
         throw std::runtime_error("zlib initialization failed");
     }
     Bytes result;
     try {
-        result.resize(deflateBound(&stream, static_cast<uLong>(size)));
+        result.resize(deflateBound(&stream, static_cast<uLong>(size)) + 64);
         stream.next_in = const_cast<Bytef*>(raw);
-        stream.avail_in = static_cast<uInt>(size);
         stream.next_out = result.data();
         stream.avail_out = static_cast<uInt>(result.size());
+        if (split) {
+            stream.avail_in = static_cast<uInt>(split);
+            if (deflate(&stream, Z_BLOCK) != Z_OK || stream.avail_in)
+                throw std::runtime_error("zlib block split failed");
+        }
+        stream.avail_in = static_cast<uInt>(size - split);
         if (deflate(&stream, Z_FINISH) != Z_STREAM_END) {
             throw std::runtime_error("zlib compression failed");
         }
@@ -78,10 +89,15 @@ Bytes pack_cas_fixed(const Bytes& raw, std::size_t stored_size) {
     for (std::size_t pos = 0; pos < raw.size(); pos += block_size) {
         const auto size = (std::min)(block_size, raw.size() - pos);
         Bytes best;
-        for (int memory_level = 5; memory_level <= 9; ++memory_level) {
-            auto candidate = compress_block(raw.data() + pos, size, memory_level);
-            if (best.empty() || candidate.size() < best.size())
-                best = std::move(candidate);
+        // Unsplit stream first, then one Z_BLOCK split at each 1 KiB boundary.
+        // The patched UI libraries need it: their resource size is fixed and the
+        // budget left by plain level-9 streams is only a few bytes.
+        for (std::size_t split = 0; split < size; split += split_step) {
+            for (int memory_level = 5; memory_level <= 9; ++memory_level) {
+                auto candidate = compress_block(raw.data() + pos, size, memory_level, split);
+                if (best.empty() || candidate.size() < best.size())
+                    best = std::move(candidate);
+            }
         }
         used += 8 + best.size();
         blocks.push_back({size, std::move(best)});

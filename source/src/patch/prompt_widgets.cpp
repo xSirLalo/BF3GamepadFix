@@ -16,7 +16,17 @@ constexpr Widget widgets[] = {
     {{{"Widget", "Icon3D", "Interaction", "InteractionTag"}}, 4, "m_platform"},
     {{{"Widget", "Message", "TooltipMessage", ""}}, 3, "m_platform"},
     {{{"Widget", "Button", "ConsoleButtonBar", ""}}, 3, "m_Platform"},
+    // Deploy-screen class bar: console layout, D-pad/LB/RB/A glyphs, and its
+    // console concept handlers (NavigateLeft/Right = kit, TabLeft/Right = slot).
+    {{{"Widget", "Bar", "KitBar", ""}}, 3, "m_platform"},
+    // Tab/commo-rose listener: on console Action_Tab (Back) opens the scoreboard only
+    // after a 300 ms hold and Action_Com is left to the soldier spot/commo-rose input.
+    // On win32 both fire at once from Back, overlapping scoreboard and commo rose.
+    {{{"Widget", "Input", "InputListener", ""}}, 3, "m_platform"},
 };
+// Widget.Button.TabBar keeps its win32 cache (mouse handlers, HideOnPC and
+// layout stay PC). Only its LB/RB handler gate is rebuilt, see tab_gate().
+constexpr std::array<const char*, 3> tab_bar = {"Widget", "Button", "TabBar"};
 
 std::string cstring(const Bytes& bytes, std::size_t& pos, std::size_t end) {
     auto begin = pos;
@@ -84,6 +94,76 @@ Bytes assignment(const std::vector<std::string>& pool, const char* field, bool x
     }
     return code;
 }
+
+void append(Bytes& code, const Bytes& more) {
+    code.insert(code.end(), more.begin(), more.end());
+}
+
+Bytes constant(const std::vector<std::string>& pool, const char* value) {
+    Bytes code, body;
+    pool_operand(body, pool, value);
+    push(code, body);
+    return code;
+}
+
+Bytes widget_member(const std::vector<std::string>& pool, const char* field) {
+    Bytes code, body{4, 1}; // Register 1 holds the widget instance in every method.
+    pool_operand(body, pool, field);
+    push(code, body);
+    code.push_back(0x4e); // GetMember.
+    return code;
+}
+
+void branch_over(Bytes& code, std::size_t skip) {
+    code.insert(code.end(), {0x9d, 2, 0}); // If.
+    append_u16(code, static_cast<std::uint16_t>(skip));
+}
+
+// TabBar.onInputConceptReleased only steps tabs for Action_TabLeft/TabRight when
+//   m_platform != Defines.PLATFORM_WIN32 && m_platform != "" && !HideOnConsole.
+// On PC that gate is always false, so LB/RB never reach the bar. The patched gate
+// is its PC mirror,
+//   Number(m_platform == Defines.PLATFORM_WIN32) && m_platform != "" && !HideOnPC,
+// made of two one-byte changes: the Not after Equals2 becomes ToNumber (1/0 keeps
+// the short-circuit chain truthy/falsy), and the HideOnConsole pool operand becomes
+// HideOnPC. Console-only bars (HideOnPC, invisible on PC) stay inert. The win32
+// cache, mouse handlers, visibility and layout of every bar are untouched.
+Bytes tab_gate(const std::vector<std::string>& pool, bool patched) {
+    Bytes platform = widget_member(pool, "m_platform");
+    append(platform, constant(pool, "fb"));
+    platform.push_back(0x1c); // GetVariable.
+    append(platform, constant(pool, "Defines"));
+    platform.push_back(0x4e);
+    append(platform, constant(pool, "PLATFORM_WIN32"));
+    platform.push_back(0x4e);
+    // Equals2, Not (patched: ToNumber), PushDuplicate, Not.
+    platform.insert(platform.end(), {0x49, static_cast<std::uint8_t>(patched ? 0x4a : 0x12), 0x4c,
+                                     0x12});
+    Bytes empty{0x17}; // Pop.
+    append(empty, widget_member(pool, "m_platform"));
+    append(empty, constant(pool, ""));
+    empty.insert(empty.end(), {0x49, 0x12, 0x4c, 0x12});
+    Bytes hidden{0x17};
+    append(hidden, widget_member(pool, patched ? "HideOnPC" : "HideOnConsole"));
+    hidden.push_back(0x12); // Not.
+    Bytes code = platform;
+    branch_over(code, empty.size() + 5 + hidden.size());
+    append(code, empty);
+    branch_over(code, hidden.size());
+    append(code, hidden);
+    return code;
+}
+
+std::size_t find_once(const Bytes& bytes, std::size_t begin, std::size_t end, const Bytes& needle,
+                      const char* error) {
+    const auto first = bytes.begin() + begin;
+    const auto last = bytes.begin() + end;
+    const auto found = std::search(first, last, needle.begin(), needle.end());
+    if (found == last || std::search(found + 1, last, needle.begin(), needle.end()) != last)
+        throw std::runtime_error(error);
+    return static_cast<std::size_t>(found - bytes.begin());
+}
+
 PromptLibrary patch_library(const Bytes& original, bool ps3) {
     require_range(original, 0, 9);
     if (std::string(original.begin(), original.begin() + 3) != "GFX" || original[3] != 8 ||
@@ -95,7 +175,7 @@ PromptLibrary patch_library(const Bytes& original, bool ps3) {
     require_range(original, pos, 0);
     PromptLibrary result{original, {}};
     std::set<std::size_t> seen;
-    bool ended = false;
+    bool ended = false, tab_gate_seen = false;
     while (pos < original.size()) {
         const auto header = read_u16(original, pos);
         pos += 2;
@@ -182,13 +262,34 @@ PromptLibrary patch_library(const Bytes& original, bool ps3) {
                                             qte_offset, old_lookup, new_lookup});
                 }
             }
+            if (pool.size() >= tab_bar.size() &&
+                std::equal(tab_bar.begin(), tab_bar.end(), pool.begin())) {
+                if (tab_gate_seen)
+                    throw std::runtime_error("Duplicate TabBar class");
+                tab_gate_seen = true;
+                const auto before = tab_gate(pool, false);
+                const auto after = tab_gate(pool, true);
+                if (after.size() != before.size())
+                    throw std::runtime_error("TabBar gate would change branch offsets");
+                if (ps3) {
+                    // The Xbox input already carries the gate; PS3 keeps it as is.
+                    find_once(original, pos, end, after, "Expected exactly one patched TabBar gate");
+                } else {
+                    const auto offset = find_once(original, pos, end, before,
+                                                  "Expected exactly one TabBar LB/RB gate");
+                    std::copy(after.begin(), after.end(), result.bytes.begin() + offset);
+                    result.edits.push_back({"Widget.Button.TabBar",
+                                            "onInputConceptReleased LB/RB gate", offset, before,
+                                            after});
+                }
+            }
         }
         pos = end;
     }
-    if (!ended || seen.size() != std::size(widgets))
+    if (!ended || seen.size() != std::size(widgets) || !tab_gate_seen)
         throw std::runtime_error("Missing GFx end tag or prompt classes");
-    // All writes were bounded, equal-length assignments. Shared platform getter,
-    // options pages, mouse handlers and the remaining movie bytes stay identical.
+    // All writes were bounded, equal-length spans. Shared platform getter, TabBar
+    // mouse handlers, options pages and the remaining movie bytes stay identical.
     return result;
 }
 } // namespace

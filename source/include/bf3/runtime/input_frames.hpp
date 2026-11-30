@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <cstddef>
 
 namespace bf3::runtime {
 // This is the game's 32-bit ABI, not a STL container.
@@ -20,4 +21,6 @@ static_assert(sizeof(InputBindingVector) == 16, "Unexpected game vector ABI");
 const char* pad_frame(unsigned button, unsigned axis, unsigned pov) noexcept;
 const char* choose_native_pad_frame(const InputBindingVector* bindings, WORD first_type,
                                     WORD last_type);
+// Diagnostic text of a binding vector; returns the number of bound entries.
+std::size_t describe_bindings(const InputBindingVector* bindings, char* text, std::size_t size);
 } // namespace bf3::runtime

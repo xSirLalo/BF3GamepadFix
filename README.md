@@ -1,5 +1,17 @@
 # BF3GamepadFix
 
+> **Multiplayer fork.** This is a fork of [TheTronuo/BF3GamepadFix](https://github.com/TheTronuo/BF3GamepadFix) v0.24.0. All the original work (native Xbox actions, prompt artwork, QTE, in-memory resource patches, UI scaling) is by **TheTronuo**; see the [upstream releases](https://github.com/TheTronuo/BF3GamepadFix/releases) for the original builds. This fork adds console-style controller support for **local multiplayer** (BF-Portable / LAN server, split-screen with Nucleus Co-op):
+>
+> - Accepts the BF-Portable `lanbf3.exe` (same build 1147186, dumped without the DRM stub).
+> - Console deploy screen (`UISpawnMenuMPLogic`), console spawn button with countdown, console KitBar (D-pad class, LB/RB slots).
+> - LB/RB tab switching on PC tab bars (Options, customization); Back: tap = spot, hold = scoreboard (console `InputListener`).
+> - D-pad glyphs next to gadget tooltips (gadget 1 = D-pad left, gadget 2 = D-pad right).
+> - Console aim assist (slowdown/snap) allowed in multiplayer and co-op: `[Controller] AimAssistMP=1` in `BF3Controller.ini` (default 1, set 0 to disable).
+> - Patches also cover the copies inside the expansion maps (Back to Karkand, Close Quarters, Armored Kill, Aftermath, End Game); each expansion is optional.
+> - Resource reads are patched from any call-site of the CAS reader import (synchronous reads only).
+>
+> Multiplayer releases are tagged `v0.24.0-mp.N` in this fork. Tested on a local server only; not intended for official/online servers.
+
 | Feature | Status |
 | :--- | :---: |
 | **Xbox 360 Prompts** | ✅ Supported |
@@ -79,6 +91,14 @@ UIScalingFix=1
 Older INI files without `UIScalingFix` use `1`. This setting does not change fullscreen mode or screen resolution. Disabling it keeps gamepad support active.
 
 Prompt style changes the button icons; controls use XInput in both modes. PlayStation controllers must be available to the game through XInput.
+
+## Menu tabs and the class bar (local MP fork)
+
+- PC tab bars (Options, customization) switch tabs with the pad's tab-left/tab-right UI actions (LB/RB on the console layout). Mouse clicks on tabs keep working, and the bars keep their PC look (no LB/RB icons).
+- The deploy-screen class bar uses its console layout: D-pad arrows and LB/RB icons, D-pad left/right to change class, LB/RB to change slot. Kit buttons still accept the mouse; the slot buttons under the bar no longer react to mouse hover or clicks.
+- Soldier tooltips use the console logic, so the gadget row shows its D-pad icon (for example "[D-pad] DEFIBRILLATOR" above "RT REVIVE").
+- Back/Select works as on 360: a tap spots, holding it opens the scoreboard. The commo rose no longer opens (the 360 version has none); keyboard Tab also waits 300 ms and Q no longer opens it.
+- The deploy screen uses the console deploy-timer screen: the DEPLOY countdown sits at the top right instead of over the game-menu prompt. A deploys as before; the PC auto-deploy option no longer applies there.
 
 ## Credits
 

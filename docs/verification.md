@@ -1,5 +1,65 @@
 # Verified results
 
+## Local MP fork: expansion maps (XP1–XP5) — 2026-11-29
+
+- `herramientas-analisis/dlc/scan_all.py` walked every bundle the game reads for the
+  20 expansion maps (Patch full/delta bundles with their Xpack2–4 bases, Xpack5
+  directly). Delta mapping was validated by the SHA1 of every EBX that lies in patch
+  pieces (`check_delta.py`, no mismatch) and of every copy that lies in base pieces.
+- 663 copies of 12 patched resources, all raw EBX, unsplit, byte-identical to the base
+  originals: xpack1 136, xpack2 76, xpack3 144, xpack4 143, xpack5 164. Per resource:
+  38 uispawnmenumplogic 135, 40 spawnbuttongraph 20, 39 mpsoldier 135,
+  0 animationfreelook 135, 2–7 input concepts 20 each, 34 tooltipsair 43,
+  35 tooltipsland 75. No compressed resource (36/37) and no SP/frontend resource
+  appears in an expansion bundle.
+- `make_dlc_spec.py` generated `release_dlc_data.inc` (5 groups, 68 files, 663 copies)
+  and re-read every copy against the pinned original bytes.
+- Five Release Win32 CTest checks pass, including new optional-group cases (complete
+  group with shared buffers; missing package, changed `.toc`, changed copy and changed
+  size each skip only their group) and stream reads without `OVERLAPPED`.
+- Real-memory verifier against the installed game: all five groups active; 704
+  resources (41 base + 663 copies) read through the native hook as full, straddling,
+  partial and stream reads; the 3 CAS files, 32 expansion `.sb` and 36 `.toc` SHA256
+  unchanged. The hash-rule generator output stays text-identical (41 rules).
+- Not yet checked in game: that BF3 reads these `.sb` ranges through the hooked
+  `ReadFile` import on a synchronous handle. The log line
+  `Expansion archive first patched-range read: …` confirms it per archive.
+
+## Local MP fork: gadget tooltip and spawn button — 2026-11-29
+
+- Two new EBX resources, built by `herramientas-analisis/make39_40.py` (CAS entry
+  SHA1 and every before-value asserted): 39 `characters/soldiers/mpsoldier`
+  (two splitter source events swapped) and 40 `ui/flow/graph/spawn/spawnbuttongraph`
+  (one UI connection retargeted). The whitelist has 41 entries.
+- `patch_tests.cpp` against all 41 staged resources: 41/41 rebuilt byte-identical.
+  Generator output is text-identical to `hash_rules_data.inc`. Patched-archive
+  SHA256 values for `Data/cas_09.cas` and `Update/Patch/Data/cas_01.cas`/`cas_02.cas`
+  were recomputed with every patch applied.
+- Five Release Win32 CTest checks pass; the real-memory verifier reads all 41
+  embedded resources and confirms the three original CAS hashes.
+- Not yet checked in game: the console tooltip row and the console spawn-timer
+  screen (modal) on PC.
+
+## Local MP fork: tab bars and KitBar — 2026-11-29
+
+- Both PC UI libraries now carry six edits each: five 28-byte `xenon`
+  assignments (the four upstream widgets plus `Widget.Bar.KitBar`) and the
+  68-byte `Widget.Button.TabBar` LB/RB gate (two bytes differ). Every span is
+  found exactly once; all other movie bytes are unchanged.
+- The libraries were rebuilt with the repo's own `prompt_widgets.cpp` and
+  `cas_blocks.cpp` against zlib 1.3.1 sources. Plain level-9 streams no longer
+  fit the second library's stored size, so the packer also tries one
+  `Z_BLOCK` split per 64 KiB block (see `architecture.md`).
+- `patch_tests.cpp` against a staged copy of all 39 resources: 39/39 rebuilt
+  byte-identical, twelve local UI edits, unrelated UI bytes preserved, PS3 path
+  six edits per library, whitelist text-identical to the generator output.
+- Five Release Win32 CTest checks pass. The real-memory verifier reads all 39
+  embedded resources through the native read hook; the three original CAS
+  hashes stay intact. The prompt-hook test passes with both new Xbox libraries
+  as fixtures.
+- No in-game test yet: whether the engine delivers `Action_TabLeft/TabRight`
+  to PC tab bars from the pad is inferred from the shared dispatcher, not seen.
+
 ## 0.24.0 ASI runtime — 2026-11-01
 
 - Five Release Win32 CTest checks pass: deferred bootstrap, native resource I/O,

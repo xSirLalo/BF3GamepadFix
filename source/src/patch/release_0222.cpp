@@ -286,6 +286,38 @@ const ScalarEdit edits_35[] = {
     {16112, -1963501257, -1978208716, "EventConnections[159].SourceEvent.Id",
      "5b947e5b-075d-47f4-963c-4f336dde68b9"},
 };
+// Multiplayer deploy screen: PlatformSplitterEntityData 8d22b504-1a8f-41a3-8e5f-324787bb7222
+// routes Win32 to the PC spawn graph (EventConnections[35] -> UIGraphEntityData 31daea00) and
+// Xenon/PS3 to the console one ([36]/[37] -> daabc826). [32]/[33] share one target; they are
+// swapped too so every Win32/Xenon pair of this splitter follows the SP edits_11/edits_13 pattern.
+const ScalarEdit edits_38[] = {
+    {6568, -1978208716, -1963501257, "EventConnections[32].SourceEvent.Id",
+     "43e0e31e-941f-6abe-5ec7-92692d6d800c"},
+    {6588, -1963501257, -1978208716, "EventConnections[33].SourceEvent.Id",
+     "43e0e31e-941f-6abe-5ec7-92692d6d800c"},
+    {6628, -1978208716, -1963501257, "EventConnections[35].SourceEvent.Id",
+     "43e0e31e-941f-6abe-5ec7-92692d6d800c"},
+    {6648, -1963501257, -1978208716, "EventConnections[36].SourceEvent.Id",
+     "43e0e31e-941f-6abe-5ec7-92692d6d800c"},
+};
+// Multiplayer soldier tooltips: PlatformSplitterEntityData c1c1b538-e93d-42c3-86a6-ae4abcef2fe5
+// routes Win32 to LogicReferenceObjectData #61 (UI/Flow/Logic/UIWeaponTooltipLogic) and Xenon
+// to #68 (UIWeaponTooltipLogic_Console), whose rows carry the D-pad gadget glyph
+// ("[D-pad] DEFIBRILLATOR" over "RT REVIVE"). Same Win32/Xenon swap as edits_38.
+const ScalarEdit edits_39[] = {
+    {77812, -1963501257, -1978208716, "EventConnections[217].SourceEvent.Id",
+     "261e43bf-259b-41d2-bf3b-9ae4dda96ad2"},
+    {77852, -1978208716, -1963501257, "EventConnections[219].SourceEvent.Id",
+     "261e43bf-259b-41d2-bf3b-9ae4dda96ad2"},
+};
+// Multiplayer spawn button: ComparisonLogicNode 7f818ae8 (platform string) sends 'win32' to
+// StateNode #21 SpawnButtonScreen (PC DEPLOY button with countdown) and 'xenon'/'ps3' to #22
+// SpawnButtonconsoleScreen. UINodeConnection[31] (the win32 port) is retargeted to #22 and its
+// In port #74, i.e. the node/port the xenon connection [30] already uses.
+const ScalarEdit edits_40[] = {
+    {7540, 21, 22, "UINodeConnection[31].TargetNode", "1b9bd03f-6111-da1f-8aaf-95bb1ac2912c"},
+    {7548, 46, 74, "UINodeConnection[31].TargetPort", "1b9bd03f-6111-da1f-8aaf-95bb1ac2912c"},
+};
 const ResourceSpec resources[] = {
     {"scenario-routing-00", "characters/shared/animationconfig/animationfreelook",
      "Update/Patch/Data/cas_01.cas", 880505233ULL, 11312, "00.original", "00.patched",
@@ -506,26 +538,44 @@ const ResourceSpec resources[] = {
     {"36-prompt-library", "ui/assets/actionscriptlibrary", "Data/cas_09.cas", 848124383ULL, 213491,
      "36-prompt-library.original", "36-prompt-library.patched",
      "ab0919ad8c630c02373034a225b83249eecb4429f3a187421967e491b9960310",
-     "4077fe4439ffe79e1a0a774ff97ee3d5337d3830f79e6aaddbeb7b723a41bba0",
-     "acf1606c0cce819132f3a6bebbac74f6d21b5d16", "de313b1f03c87544308f29c5ecb70faceab0f46b",
+     "d6ed3ecb56126a2807f438061d9e50945d4a08ac972edf0623c7ec67aef82cd7",
+     "acf1606c0cce819132f3a6bebbac74f6d21b5d16", "d05c2b8fdd08c1ee2c2ec3b0388b1639659b32f1",
      nullptr, 0, 726805},
     {"37-prompt-library", "ui/assets/actionscriptlibrary", "Update/Patch/Data/cas_01.cas",
      939878580ULL, 193153, "37-prompt-library.original", "37-prompt-library.patched",
      "be653539dd2fe937c6c8af4efe5b4128e206503e34badd58ef9b4694579e44b4",
-     "180c24309b481c5d3df21be6eaefe58ef0e6335f90d1231666af20113aec217c",
-     "ca85fc6f903c231d980b851bbdf1ed91791c87b7", "d70c95bd215821d6d620038a119a912f29ff1fb6",
+     "9dfab265fc7309ff8e46f633db3fabe8ae2d0bcee2fba389f667b018e57e7d6f",
+     "ca85fc6f903c231d980b851bbdf1ed91791c87b7", "841f5547160ff80f6bdefbe9946c95756546e516",
      nullptr, 0, 662290},
+    {"mp-spawn-routing-38", "ui/flow/logic/uispawnmenumplogic", "Update/Patch/Data/cas_01.cas",
+     644044869ULL, 7120, "38.original", "38.patched",
+     "bcf11efe2c50942ba8c7a5c93843145e6444c9fed9bb244a7706586cf3a08daf",
+     "482f82690220957f619ac1ca434b8a049a0accc9a3301dbde88f520d3b6078d3",
+     "862c90928189372762362b139771d0f55950ad67", "47edbf5f6d140851dfd42b00af0c053a6af47c6d",
+     edits_38, std::size(edits_38), 0},
+    {"mp-tooltip-routing-39", "characters/soldiers/mpsoldier", "Update/Patch/Data/cas_01.cas",
+     164558760ULL, 83728, "39.original", "39.patched",
+     "f0b1dedbbf4624cd7a940019b5eb33da5d4b95e971b1cc6f38b34de426474552",
+     "84284ba3269f703e422b0eeeb794aa2e145395474e9e5b9f1248a586d22f0c55",
+     "20480953dd765a977eabed91e2c17a0392077875", "ce1a2020f993b381a0d4307462a1283e5df578a3",
+     edits_39, std::size(edits_39), 0},
+    {"mp-spawn-button-40", "ui/flow/graph/spawn/spawnbuttongraph", "Update/Patch/Data/cas_02.cas",
+     96612816ULL, 10528, "40.original", "40.patched",
+     "8652d92c4edd363360415319e48522a745bcac88e00ea18bf1281c667f14b24c",
+     "7e7fe581c7cf45717ceb397f9b75b0588156dfb5003383a34736dc2025b7f28f",
+     "ffe88e1ddeb819e93bf356c36b0eba1a83de7816", "d129fb94e1f476d38438fc9ee0ecb09f95a2e0b4",
+     edits_40, std::size(edits_40), 0},
 };
 const ArchiveSpec archives[] = {
     {"Data/cas_09.cas", 1073754649ULL,
      "1cb17d9f2105ae89762ef5930beccbec26954a170bee5af31f0b6f585c782c71",
-     "9c24de8737896521ccfdde7cf45efe8bbd060358d28f68ef413cef7505900b92"},
+     "05d7a706184b12ae698a741dee1636d6884e6a9163a36e63afa3d06b89c1381a"},
     {"Update/Patch/Data/cas_01.cas", 1074615656ULL,
      "43b304182807b5bca8681e6266b54233e4cff3904e08aa5271170bc7129819f5",
-     "a1d4613bc760d46db4d76e54f616aa031cbc8e04924ecc3a3694635f0f1bf94b"},
+     "6b072aa0036e5f12935c5d9698706e5607dabb62ee5e6e10672c42e9b3624773"},
     {"Update/Patch/Data/cas_02.cas", 99195239ULL,
      "6ea23be6f023d14b7fd4d1b1fd1441745ee4b3ea48d4a3ba86906749400bc5d2",
-     "0d5d0c2d792b80f224213bbde28fe7c278bbf6628f404cbc52f9646c9610cb2b"},
+     "4dce09b1928a868c6b5d1e6e993611e22b38111e810876b0ffdf8094b7cf266c"},
 };
 const MetadataSpec metadata[] = {
     {"Update/Patch/Data/cas.cat",
@@ -559,6 +609,7 @@ const MetadataSpec metadata[] = {
     {"Update/Patch/Data/Win32/Levels/SP_Villa/SP_Villa.sb",
      "9a61fe97c0cdb088b9802be4592eff57e3cae0adbff0c79c7fa63489ced6af8a"},
 };
+#include "release_dlc_data.inc"
 } // namespace
 const ResourceSpec* release_resources() noexcept {
     return resources;
@@ -577,5 +628,23 @@ const MetadataSpec* release_metadata() noexcept {
 }
 std::size_t release_metadata_count() noexcept {
     return std::size(metadata);
+}
+const DlcGroupSpec* release_dlc_groups() noexcept {
+    return dlc_groups;
+}
+std::size_t release_dlc_group_count() noexcept {
+    return std::size(dlc_groups);
+}
+const DlcFileSpec* release_dlc_files() noexcept {
+    return dlc_files;
+}
+std::size_t release_dlc_file_count() noexcept {
+    return std::size(dlc_files);
+}
+const DlcCopySpec* release_dlc_copies() noexcept {
+    return dlc_copies;
+}
+std::size_t release_dlc_copy_count() noexcept {
+    return std::size(dlc_copies);
 }
 } // namespace bf3::patch

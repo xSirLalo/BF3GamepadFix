@@ -218,7 +218,7 @@ int main() {
         expect(runtime::has_expected_hook_targets(image.get(),runtime::address::image_size) &&
                runtime::has_expected_prompt_target(image.get(),runtime::address::image_size),
                "External UI scaling prevents ASI hook guards");
-        expect(runtime::hash_rule_count() == 38, "Expected exact 38-entry hash whitelist");
+        expect(runtime::hash_rule_count() == 41, "Expected exact 41-entry hash whitelist");
         for (std::size_t i = 0; i < runtime::hash_rule_count(); ++i) {
             const auto& rule = runtime::hash_rules()[i];
             BYTE digest[20];
@@ -236,7 +236,7 @@ int main() {
             expect(!runtime::apply_hash_rule(digest) && !std::memcmp(digest, rule.original, 20),
                    "Original hash rewritten");
         }
-        std::cout << "Native pad ABI/context, PC UI guards, 14 scaling patches and exact 38-entry "
+        std::cout << "Native pad ABI/context, PC UI guards, 14 scaling patches and exact 41-entry "
                      "whitelist passed.\n";
         return 0;
     } catch (const std::exception& error) {

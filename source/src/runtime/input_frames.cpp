@@ -1,4 +1,5 @@
 #include "bf3/runtime/input_frames.hpp"
+#include <cstdio>
 #include <iterator>
 
 namespace bf3::runtime {
@@ -52,5 +53,33 @@ const char* choose_native_pad_frame(const InputBindingVector* bindings, WORD fir
             return frame;
     }
     return nullptr;
+}
+std::size_t describe_bindings(const InputBindingVector* bindings, char* text, std::size_t size) {
+    // Diagnostic (MP fork): "type:button/axis/pov" of every bound action, in order.
+    std::size_t used = 0;
+    text[0] = 0;
+    if (!bindings || !bindings->first || !bindings->last)
+        return 0;
+    const auto first = reinterpret_cast<DWORD>(bindings->first);
+    const auto last = reinterpret_cast<DWORD>(bindings->last);
+    if (last < first || (last - first) % sizeof(InputBindingPair) ||
+        last - first > 32 * sizeof(InputBindingPair))
+        return 0;
+    for (auto* entry = bindings->first; entry != bindings->last && used + 32 < size; ++entry) {
+        auto* action = entry->action;
+        if (!action)
+            continue;
+        const auto get_type = *reinterpret_cast<GetType*>(*reinterpret_cast<void**>(action));
+        auto* type = get_type(action);
+        const unsigned id = type ? *reinterpret_cast<WORD*>(type + 0x14) : 0xffff;
+        const auto n = _snprintf_s(text + used, size - used, _TRUNCATE, " %u:%lu/%lu/%lu", id,
+                                   *reinterpret_cast<DWORD*>(action + 0x14),
+                                   *reinterpret_cast<DWORD*>(action + 0x0c),
+                                   *reinterpret_cast<DWORD*>(action + 0x18));
+        if (n < 0)
+            break;
+        used += static_cast<std::size_t>(n);
+    }
+    return static_cast<std::size_t>(last - first) / sizeof(InputBindingPair);
 }
 } // namespace bf3::runtime

@@ -3,7 +3,7 @@
 The 0.24.0 source builds the ASI runtime and its offline tests.
 Use Windows, MSVC, CMake 3.24 or newer and **Win32/x86**.
 
-The implementation, 38 embedded XOR patches, tests, default INI and loader INI
+The implementation, 41 embedded XOR patches (reused by 663 expansion-map copies), tests, default INI and loader INI
 are under `source/`. The original game archives and BuildInfo DLL are not shipped.
 
 ## Dependencies
@@ -31,13 +31,22 @@ exercised on threads with a 64 KiB reserved stack.
 
 ## Optional local game verification
 
-With a clean supported installation, the private verifier can check all 38
-embedded resources via the native read-hook ABI and then hash all three original
-CAS archives. It does not write game files:
+With a clean supported installation, the private verifier can check all 41
+embedded resources and every expansion copy (`release_dlc_data.inc`) via the native
+read-hook ABI, then hash the three original CAS archives and every expansion `.sb`/
+`.toc` involved. It fails if an expansion group is skipped, unless
+`--allow-missing-dlc` is given. It does not write game files:
 
 ```powershell
 build/source/Release/bf3-real-memory-verification.exe `
-  "C:/Games/Battlefield 3" "C:/path/to/BF3GamepadFix.asi"
+  "C:/Games/Battlefield 3" "C:/path/to/BF3GamepadFix.asi" [--allow-missing-dlc]
+```
+
+To regenerate the expansion table after a game or patch change (read-only, Python 3;
+the game folder is `ROOT` in `herramientas-analisis/dlc/fbformat.py`):
+
+```powershell
+python -I herramientas-analisis/dlc/make_dlc_spec.py
 ```
 
 This helper is for local verification and is not part of the downloadable runtime

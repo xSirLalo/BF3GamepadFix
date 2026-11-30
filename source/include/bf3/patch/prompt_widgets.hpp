@@ -18,7 +18,8 @@ struct PromptLibrary {
     std::vector<PromptEdit> edits;
 };
 
-// Rebuilds the four local assignments from each class's own constant pool.
+// Rebuilds the six local platform assignments and the TabBar LB/RB gate from
+// each class's own constant pool.
 PromptLibrary patch_prompt_widgets(const Bytes& original);
 
 // Presentation-only overlay of an existing Xbox movie. QTEs keep the Xbox
